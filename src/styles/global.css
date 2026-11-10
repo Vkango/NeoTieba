@@ -24,6 +24,11 @@
     --titlebar-reserve: 330px;
 }
 
+/* 侧边弹出层可在视口外滑动，但不应撑开页面的横向滚动区域。 */
+html {
+    overflow-x: clip;
+}
+
 /* 响应式断点约定（container query 不能引用变量，各处字面量以此为准）：
    - narrow  ≤ 720px：双栏折叠为纵向堆叠（容器仍保持原有 80% 居中留白，不在断点处突变）
    - compact ≤ 480px：横幅/工具行紧凑化，隐藏次要信息
@@ -642,12 +647,17 @@ html.macos .tabs {
 .notification-container,
 .notification-box,
 .notification-box-container,
+.login-finish-bar,
 .toast {
     z-index: 50000 !important;
 }
 
 .ctx-panel {
     z-index: 60000 !important;
+}
+
+.material-symbols-outlined.spinning {
+    color: rgb(var(--primary-color));
 }
 
 .hotkey-dialog,

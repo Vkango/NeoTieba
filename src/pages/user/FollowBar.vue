@@ -123,6 +123,19 @@ onMounted(() => {
   padding: 10px 15px;
   border-radius: 5px;
   align-items: center;
+  border: 1px solid rgba(var(--text-color), 0.08);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.bar-button:hover {
+  border-color: rgba(var(--primary-color), 0.5);
+}
+
+.bar-button:focus-visible,
+.bar-button.kb-cursor {
+  outline: 2px solid rgba(var(--primary-color), 0.75);
+  outline-offset: 2px;
+  border-color: rgba(var(--primary-color), 0.75);
 }
 
 .avatar {

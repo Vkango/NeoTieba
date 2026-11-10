@@ -24,7 +24,8 @@
           :class="{ 'selected': tab.selected, 'invert': tab.icon_invert, 'show': !tab.show }" :key="tab.id"
           @click="tabStore.switchTab(tab.key)">
           <div class="tab-content">
-            <img class="icon" :class="{ 'invert': tab.icon_invert }" :src="getIconPath(tab.icon)"
+            <LoadingSpinner v-if="isLoadingIcon(tab.icon)" class="icon" />
+            <img v-else class="icon" :class="{ 'invert': tab.icon_invert }" :src="getIconPath(tab.icon)"
               referrerpolicy="no-referrer" />
             <div class="title">{{ tab.title }}</div>
             <span v-if="tab.closable !== false" class="material-symbols-outlined" id="close" style="font-size: 12px;" @click.stop
@@ -38,6 +39,7 @@
 
 <script setup lang="ts">
 import RippleButton from '#components/common/RippleButton.vue';
+import LoadingSpinner from '#components/common/LoadingSpinner.vue';
 import { useTabStore } from '@/stores/tabs';
 import { useCollectionStore, DEFAULT_GROUP_ID } from '@/stores/collection';
 import { computed, inject } from 'vue';
@@ -52,6 +54,7 @@ const tabStore = useTabStore();
 const collectionStore = useCollectionStore();
 const sendToast = inject<(title: string, duration?: number) => void>('sendToast');
 const displayedTabs = computed(() => tabStore.tabs.filter(tab => tab.show));
+const isLoadingIcon = (icon: string | undefined): boolean => icon === '/assets/loading.svg';
 const currentTab = computed(() => tabStore.currentTab);
 const currentCollectionPayload = computed(() =>
   currentTab.value ? tabToCollectionPayload(currentTab.value) : null);

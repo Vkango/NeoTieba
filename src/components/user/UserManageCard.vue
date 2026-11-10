@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
 
 .promo-section {
     flex: 0 0 40%;
-    background: linear-gradient(135deg, rgba(36, 200, 219, 0.1) 0%, rgba(49, 176, 255, 0.1) 100%);
+    background: linear-gradient(135deg, rgba(var(--primary-color), 0.1) 0%, rgba(var(--primary-color), 0.22) 100%);
     padding: 50px 40px;
     display: flex;
     align-items: center;
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
 }
 
 .feature-item .material-symbols-outlined {
-    color: rgb(36, 200, 219);
+    color: rgb(var(--primary-color));
     font-size: 20px;
 }
 
@@ -702,8 +702,8 @@ onBeforeUnmount(() => {
 }
 
 .user-item.active {
-    border-color: rgb(36, 200, 219);
-    background-color: rgba(36, 200, 219, 0.1);
+    border-color: rgb(var(--primary-color));
+    background-color: rgba(var(--primary-color), 0.1);
 }
 
 .user-avatar {
@@ -817,7 +817,7 @@ onBeforeUnmount(() => {
 }
 
 .action-btn.primary {
-    background-color: rgb(36, 200, 219);
+    background-color: rgb(var(--primary-color));
     color: white;
 }
 
@@ -894,8 +894,8 @@ onBeforeUnmount(() => {
 
 .cookie-input:focus {
     outline: none;
-    border-color: rgb(36, 200, 219);
-    background-color: rgba(36, 200, 219, 0.05);
+    border-color: rgb(var(--primary-color));
+    background-color: rgba(var(--primary-color), 0.05);
 }
 
 .cookie-paste-input {
@@ -927,7 +927,7 @@ onBeforeUnmount(() => {
 }
 
 .dialog-btn.confirm {
-    background-color: rgb(36, 200, 219);
+    background-color: rgb(var(--primary-color));
     color: white;
 }
 

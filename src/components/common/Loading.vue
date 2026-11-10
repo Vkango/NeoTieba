@@ -1,9 +1,12 @@
 <template>
     <div class="loading">
-        <img src="/assets/loading.svg">
+        <LoadingSpinner />
         <span>Loading...</span>
     </div>
 </template>
+<script setup lang="ts">
+import LoadingSpinner from './LoadingSpinner.vue';
+</script>
 <style scoped>
 .loading {
     display: flex;
@@ -16,4 +19,5 @@
     border-radius: 50px;
     border: 1px solid rgba(var(--text-color), 0.05);
 }
+
 </style>

@@ -3,7 +3,8 @@
     <!-- 窄分屏：标签条退化为只读的当前页展示（其余标签以左右方向书签形式贴在分屏边缘，见 App.vue） -->
     <div v-if="narrow" class="tab-strip-compact" data-tauri-drag-region>
       <template v-if="activeStripTab">
-        <img class="icon" :class="{ 'invert': activeStripTab.icon_invert }" :src="getIconPath(activeStripTab.icon)"
+        <LoadingSpinner v-if="isLoadingIcon(activeStripTab.icon)" class="icon" />
+        <img v-else class="icon" :class="{ 'invert': activeStripTab.icon_invert }" :src="getIconPath(activeStripTab.icon)"
           referrerpolicy="no-referrer" />
         <div class="pane-current-title">{{ activeStripTab.title }}</div>
       </template>
@@ -21,7 +22,8 @@
         }" :key="tab.id" :data-tab-id="tab.id" @click="handleClick(tab)" @mousedown.stop="startDrag($event, tab)"
           @contextmenu.prevent.stop="openTabContextMenu($event, tab)" :style="getTabStyle(tab)">
           <div class="tab-content">
-            <img class="icon" :class="{ 'invert': tab.icon_invert }" :src="getIconPath(tab.icon)"
+            <LoadingSpinner v-if="isLoadingIcon(tab.icon)" class="icon" />
+            <img v-else class="icon" :class="{ 'invert': tab.icon_invert }" :src="getIconPath(tab.icon)"
               referrerpolicy="no-referrer" />
             <div class="title" :class="{ 'title-overflow': overflowingTitleIds.has(tab.id) }">{{ tab.title }}</div>
             <span v-if="tab.closable !== false" class="material-symbols-outlined" id="close" style="font-size: 12px;"
@@ -43,6 +45,7 @@ import { useTabStore } from '@/stores/tabs';
 import { useCollectionStore, DEFAULT_GROUP_ID } from '@/stores/collection';
 import RippleButton from '#components/common/RippleButton.vue';
 import HorizontalMaskScroll from '#components/common/HorizontalMaskScroll.vue';
+import LoadingSpinner from '#components/common/LoadingSpinner.vue';
 import { getTabDragPreview, type DragTabLayout } from './tab-drag';
 import { openContextMenu, type ContextMenuItem } from '@/utils/contextMenu';
 import { getTabLink } from '@/utils/tab-link';
@@ -59,6 +62,7 @@ const collectionStore = useCollectionStore();
 const sendToast = inject<(title: string, duration?: number) => void>('sendToast');
 
 const stripTabs = computed(() => tabStore.groupTabs(props.groupId).filter(tab => tab.show));
+const isLoadingIcon = (icon: string | undefined): boolean => icon === '/assets/loading.svg';
 const isMain = computed(() => props.groupId === tabStore.mainGroupId);
 
 /* 标签宽度直接限制：实测标签条宽度后按「(条宽 - 公摊) ÷ 标签数」硬性限宽，
@@ -772,7 +776,7 @@ function getIconPath(icon: string): string {
 /* 主分屏标识：选中标签左侧的圆角竖线（主题色），绝对定位不占布局空间 */
 .main-indicator {
   position: absolute;
-  left: 3px;
+  left: -10px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;

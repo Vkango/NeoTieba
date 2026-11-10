@@ -330,7 +330,7 @@ defineExpose({
 }
 
 .action-btn.primary {
-    background-color: rgb(36, 200, 219);
+    background-color: rgb(var(--primary-color));
     color: white;
 }
 
