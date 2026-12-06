@@ -426,6 +426,7 @@ const loadData = async (): Promise<void> => {
     }
   } catch (error) {
     console.error('加载吧数据失败:', error);
+    sendToast?.(error instanceof Error && error.message ? error.message : '加载吧数据失败，请检查网络后重试', 2000);
   } finally {
     isThreadsLoading.value = false;
   }

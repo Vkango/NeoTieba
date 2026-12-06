@@ -7,8 +7,10 @@ export function mediaBlocked(enabled: boolean, blocks: MediaBlocks, kind: MediaK
 export function validateProxy(enabled: boolean, value: string): string | undefined {
  if (!enabled) return undefined;
  const trimmed = value.trim();
- try { const url = new URL(trimmed); if (!['http:', 'https:', 'socks5:', 'socks5h:'].includes(url.protocol) || !url.hostname || url.pathname !== '/' && url.pathname !== '' || url.search || url.hash) throw new Error(); }
- catch { throw new Error('请输入有效代理地址，例如 http://127.0.0.1:7890'); }
+ // 本地代理软件（Clash/v2rayN 等）的混合端口是明文 HTTP/socks；https:// 会让
+ // reqwest 对代理端口做 TLS 握手而必败，因此不接受该 scheme。
+ try { const url = new URL(trimmed); if (!['http:', 'socks5:', 'socks5h:'].includes(url.protocol) || !url.hostname || url.pathname !== '/' && url.pathname !== '' || url.search || url.hash) throw new Error(); }
+ catch { throw new Error('请输入有效代理地址（http:// 或 socks5://），例如 http://127.0.0.1:7890'); }
  return trimmed;
 }
 export interface Release { name: string; html_url: string; body: string | null; published_at: string; draft: boolean }
@@ -34,16 +36,21 @@ export function normalizeMediaUrl(value: string): string {
  return value.startsWith('//') ? `http:${value}` : value;
 }
 
-// Online images load over the `media` custom scheme (http://media.localhost/
-// in the WebView2 mapping): the Rust handler streams raw bytes with Referer
-// spoofing, app proxy support and cache headers — no base64 over IPC.
-// Local schemes (archive://, its WebView2 http://archive.localhost/ mapping,
-// and media:// itself) are passed through untouched. The encoded target goes
-// in the path; retries may append `?r=1` to bust the WebView cache.
+// Online images load over the `media` custom scheme: the Rust handler streams
+// raw bytes with Referer spoofing, app proxy support and cache headers — no
+// base64 over IPC. The custom scheme's URL shape differs per webview:
+// WebView2 (Windows) maps it to http://media.localhost/, while WKWebView and
+// WebKitGTK keep the native media://localhost/ form (both are parsed by the
+// Rust `parse_media_uri`). Local schemes (archive://, its WebView2
+// http://archive.localhost/ mapping, and media:// itself) are passed through
+// untouched. The encoded target goes in the path; retries may append `?r=1`
+// to bust the WebView cache.
+const IS_WINDOWS = typeof navigator !== 'undefined' && /windows/i.test(navigator.userAgent);
+
 export function toMediaUrl(value: string): string {
  const url = normalizeMediaUrl(value);
  return /^https?:\/\//.test(url) && !/^https?:\/\/(archive|media)\.localhost\//.test(url)
-  ? `http://media.localhost/${encodeURIComponent(url)}`
+  ? `${IS_WINDOWS ? 'http://media.localhost' : 'media://localhost'}/${encodeURIComponent(url)}`
   : url;
 }
 
