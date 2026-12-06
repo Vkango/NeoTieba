@@ -47,6 +47,7 @@ import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { errorService } from '@/core/error-service';
 import { getTabLink } from '@/utils/tab-link';
 import { tabToCollectionPayload } from '@/utils/collection-capture';
+import { toMediaUrl } from '@/utils/settings-policy';
 
 const emit = defineEmits<{ (e: 'refresh', id: number): void }>();
 
@@ -89,10 +90,11 @@ async function copyCurrentTabLink(): Promise<void> {
 
 const getIconPath = (icon: string | undefined): string => {
   if (!icon) return '';
-  if (icon.startsWith('http') || icon.startsWith('data:')) {
-    return icon;
+  // 在线图标交给 media 协议（同 TabStrip）：WKWebView 的 ATS 拦 img 直连明文 http
+  if (icon.startsWith('http') || icon.startsWith('//')) {
+    return toMediaUrl(icon);
   }
-  if (icon.startsWith('/')) {
+  if (icon.startsWith('data:') || icon.startsWith('/')) {
     return icon;
   }
   try {
