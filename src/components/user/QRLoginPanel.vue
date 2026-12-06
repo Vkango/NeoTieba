@@ -20,18 +20,10 @@
             <div class="success-icon">
                 <span class="material-symbols-outlined">check_circle</span>
             </div>
-            <RemoteImage kind="avatars" class="user-avatar" alt="avatar" :src="loginInfo.avatar" referrerpolicy="no-referrer" />
+            <RemoteImage kind="avatars" class="user-avatar" alt="avatar" :src="loginInfo.avatar"
+                referrerpolicy="no-referrer" />
             <div class="user-name">{{ loginInfo.user_name }}</div>
-            <div class="success-tip">登录成功！</div>
-
-            <div class="action-buttons">
-                <RippleButton class="filter-button" @click="$emit('back')">
-                    返回
-                </RippleButton>
-                <RippleButton class="filter-button" @click="handleFinishLogin">
-                    添加账号
-                </RippleButton>
-            </div>
+            <div class="success-tip">登录成功！正在加入账号列表...</div>
         </div>
     </div>
 </template>
@@ -56,8 +48,33 @@ const loginInfo = ref({
     avatar: '',
     finished: false,
     bduss: '',
-    stoken: ''
+    stoken: '',
+    uid: ''
 });
+
+// 百度不同产品线使用不同的 stoken，响应里顶层的 stoken 是 passport 域的，
+// 拿去请求贴吧 api 会鉴权失败。贴吧域的 stoken 需要从 stokenList 里解析：
+// 其值形如 ["tb#xxx","pp#yyy",...]（引号被转义为 \&quot; / &quot;），
+// tb# 前缀后面的才是贴吧的 stoken。
+const extractTiebaStoken = (response: string): string => {
+    // 值内可能含有转义引号，用 JSON 字符串规则匹配，避免在转义引号处提前截断
+    const match = /stokenList":\s*"((?:\\.|[^"\\])*)"/.exec(response);
+    if (!match) return '';
+
+    const decoded = match[1]
+        .replace(/\\&/g, '&')          // JSONP 转义残留 \&quot; → &quot;
+        .replace(/&quot;/g, '"')       // HTML 转义引号还原
+        .replace(/\\(['"])/g, '$1')    // JSON 转义引号还原
+        .replace(/'/g, '"');           // 单引号分隔的 JSONP 变体统一处理
+
+    const entries = decoded.split(/"|quot;/).map((entry) => entry.trim()).filter(Boolean);
+    const tbEntry = entries.find((entry) => /^tb#(.+)$/.test(entry));
+    if (tbEntry) return tbEntry.slice(3);
+
+    // 兜底：取第一个带产品前缀且值非空的条目
+    const fallback = entries.find((entry) => /^[a-z0-9_]+#(.+)$/.test(entry));
+    return fallback ? fallback.slice(fallback.indexOf('#') + 1) : '';
+};
 
 const cleanup = () => {
     if (qr_api.scanTimer) {
@@ -76,7 +93,8 @@ const startLogin = async () => {
         avatar: '',
         finished: false,
         bduss: '',
-        stoken: ''
+        stoken: '',
+        uid: ''
     };
     scanStatus.value = "正在等待扫描";
 
@@ -126,19 +144,21 @@ const startLogin = async () => {
                 const reDisplayName = /displayName": "(.*?)"/;
                 const rePortrait = /portraitUrl": "(.*?)"/;
                 const bduss = /bduss": "(.*?)"/;
-                const stoken = /stoken": "(.*?)"/;
+                const userId = /userId": "?([\w-]+)"?/;
 
                 const displayName = reDisplayName.exec(response);
                 const portrait = rePortrait.exec(response);
                 const bdussMatch = bduss.exec(response);
-                const stokenMatch = stoken.exec(response);
 
-                if (displayName && portrait && bdussMatch && stokenMatch) {
+                if (displayName && portrait && bdussMatch) {
                     loginInfo.value.user_name = displayName[1];
                     loginInfo.value.avatar = portrait[1];
                     loginInfo.value.finished = true;
                     loginInfo.value.bduss = bdussMatch[1];
-                    loginInfo.value.stoken = stokenMatch[1];
+                    loginInfo.value.stoken = extractTiebaStoken(response);
+                    loginInfo.value.uid = userId.exec(response)?.[1] ?? '';
+                    // 登录成功后直接加入账号列表，无需手动确认
+                    handleFinishLogin();
                 }
             }
         } catch (error) {
@@ -154,7 +174,8 @@ const handleFinishLogin = () => {
         user_name: loginInfo.value.user_name,
         avatar: loginInfo.value.avatar,
         bduss: loginInfo.value.bduss,
-        stoken: loginInfo.value.stoken
+        stoken: loginInfo.value.stoken,
+        uid: loginInfo.value.uid
     });
 };
 
@@ -186,7 +207,6 @@ defineExpose({
 <style scoped>
 .qr-login-panel {
     width: 100%;
-    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -309,33 +329,5 @@ defineExpose({
 .success-tip {
     font-size: 16px;
     color: rgba(var(--text-color), 0.6);
-}
-
-.action-buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
-    width: 100%;
-}
-
-.action-btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-    border-radius: 10px;
-    font-weight: 500;
-    transition: all 0.2s;
-}
-
-.action-btn.primary {
-    background-color: rgb(var(--primary-color));
-    color: white;
-}
-
-.action-btn.secondary {
-    background-color: rgba(var(--text-color), 0.1);
-    color: rgb(var(--text-color));
 }
 </style>
