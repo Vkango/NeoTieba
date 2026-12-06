@@ -1257,6 +1257,12 @@ onMounted(async (): Promise<void> => {
   transition: left 0.3s ease, width 0.3s ease, grid-template-columns 0.3s ease;
 }
 
+/* macOS：标题行（0-28px）留给原生 traffic lights 与窗口标题，标签栏
+   落在其下的空行（28-73px），底部正好衔接内容区的 top: 73px（见 global.css） */
+html.macos .tabs-bar {
+  top: 28px;
+}
+
 /* 集锦抽屉打开：与内容区同步右移避让 */
 #container.drawer-open .tabs-bar {
   left: calc(70px + var(--collection-drawer-width, 380px));

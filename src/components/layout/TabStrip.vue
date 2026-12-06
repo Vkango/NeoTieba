@@ -246,8 +246,10 @@ function splitZoneFromEvent(event: MouseEvent): SplitDropZone | null {
   }
 
   // 屏幕右缘竖条（标签栏以下整条）= 新建分屏
+  // 阈值 = 标签栏底缘：Windows 标签栏占 0-45px，macOS 让位原生标题行占 28-73px
+  const stripBottom = document.documentElement.classList.contains('macos') ? 73 : 45;
   const rect = content.getBoundingClientRect();
-  if (event.clientY > 47 && event.clientX >= rect.right - SPLIT_STRIP_WIDTH) {
+  if (event.clientY > stripBottom && event.clientX >= rect.right - SPLIT_STRIP_WIDTH) {
     return { type: 'create' };
   }
 
@@ -833,6 +835,14 @@ function getIconPath(icon: string): string {
   touch-action: none;
   position: relative;
   overflow: hidden;
+}
+
+/* .title/#close 以 RippleButton 内部的 .ripple-content 为包含块。它默认是
+   inline 元素：WebView2 会把它撑开到内容宽度，WKWebView 则塌缩到近 0，
+   导致 macOS 上标题不显示、叉号贴在图标旁。显式 block 化让两个引擎的
+   包含块宽度一致（按钮内容宽），且不影响其他 RippleButton 使用处。 */
+.tab-ripplebutton :deep(.ripple-content) {
+  display: block;
 }
 
 :root.dark .tab-ripplebutton {
