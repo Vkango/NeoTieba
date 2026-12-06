@@ -156,8 +156,7 @@ const getIconPath = (icon: string | undefined): string => {
 }
 
 #close {
-  position: absolute;
-  right: 10px;
+  flex-shrink: 0;
 }
 
 #close:hover {
@@ -168,6 +167,7 @@ const getIconPath = (icon: string | undefined): string => {
   width: 16px;
   height: 16px;
   border-radius: 16px;
+  flex-shrink: 0;
 }
 
 .icon.invert {
@@ -192,20 +192,27 @@ const getIconPath = (icon: string | undefined): string => {
   transition: all 0.3s ease;
 }
 
+/* RippleButton 内部的 .ripple-content 默认是 inline 元素，在 WKWebView 下不会撑开
+   到按钮内容宽度；显式转为 block 并铺满宽度，避免标题与关闭按钮被压扁或裁切。 */
+.tab-ripplebutton :deep(.ripple-content) {
+  display: block;
+  width: 100%;
+}
+
 .tab-content {
   display: flex;
   flex-direction: row;
   gap: 10px;
   align-items: center;
+  width: 100%;
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  position: absolute;
-  left: 36px;
-  width: calc(100% - 60px);
 }
 
 .ripple-button-title {
