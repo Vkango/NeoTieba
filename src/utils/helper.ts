@@ -1,5 +1,5 @@
 import type { MediaBlocks } from './settings-policy';
-import { toMediaUrl } from './settings-policy';
+import { toMediaUrl, upgradeToHttps } from './settings-policy';
 import type { ContentElement } from '@/types';
 import { sanitize } from './sanitizer';
 import { useSettingsStore } from '@/stores/settings';
@@ -150,7 +150,7 @@ export function processContentElements(
                     const skipBreak = prevElement?.type === 3 && afterGridBlock;
                     const prefix = (index !== 0 && prevElement?.type !== 0 && prevElement?.text !== '\n' && !skipBreak) ? '<br>' : '';
                     content += prefix +
-                        `<video class="thread-reply-img" style="max-height: 450px; max-width: 300px; border-radius: 5px;" src="${resolveUrl(ele.link || '')}" data-remote-src="${ele.link || ''}" referrerpolicy="no-referrer" controls></video>`;
+                        `<video class="thread-reply-img" style="max-height: 450px; max-width: 300px; border-radius: 5px;" src="${upgradeToHttps(resolveUrl(ele.link || ''))}" data-remote-src="${ele.link || ''}" referrerpolicy="no-referrer" controls></video>`;
                 }
                 break;
             case 10: // voice：贴吧语音是 AMR 裸流，WebView2 无法直接播放；

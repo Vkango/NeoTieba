@@ -50,6 +50,7 @@ import { getTabDragPreview, type DragTabLayout } from './tab-drag';
 import { openContextMenu, type ContextMenuItem } from '@/utils/contextMenu';
 import { getTabLink } from '@/utils/tab-link';
 import { tabToCollectionPayload } from '@/utils/collection-capture';
+import { toMediaUrl } from '@/utils/settings-policy';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { errorService } from '@/core/error-service';
 import { beginSplitDrag, endSplitDrag } from '@/composables/useSplitDragOverlay';
@@ -685,7 +686,12 @@ async function openPaneContextMenu(event: MouseEvent): Promise<void> {
 
 function getIconPath(icon: string): string {
   if (!icon) return '';
-  if (icon.startsWith('http') || icon.startsWith('data:') || icon.startsWith('/')) {
+  // 在线图标交给 media 协议：WKWebView（macOS）的 ATS 会拦 img 直连的明文
+  // http 资源；协议下载走 Rust 端，两个平台行为一致且带 Referer。
+  if (icon.startsWith('http') || icon.startsWith('//')) {
+    return toMediaUrl(icon);
+  }
+  if (icon.startsWith('data:') || icon.startsWith('/')) {
     return icon;
   }
   try {

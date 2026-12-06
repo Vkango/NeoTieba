@@ -36,6 +36,16 @@ export function normalizeMediaUrl(value: string): string {
  return value.startsWith('//') ? `http:${value}` : value;
 }
 
+// 已实测支持 https 的贴吧 CDN 域名。仅用于 webview 直连资源（如 <video src>）：
+// macOS WKWebView 的 ATS 会拦明文 http 直连，media 协议下载走 Rust 端不受此限。
+const HTTPS_UPGRADABLE = /(^|\.)(imgsrc\.baidu\.com|tiebac\.baidu\.com|tiebapic\.baidu\.com|gsp0\.baidu\.com|[\w-]+\.bdstatic\.com)$/;
+
+export function upgradeToHttps(value: string): string {
+ if (!value.startsWith('http://')) return value;
+ try { const { hostname } = new URL(value); return HTTPS_UPGRADABLE.test(hostname) ? `https://${value.slice('http://'.length)}` : value; }
+ catch { return value; }
+}
+
 // Online images load over the `media` custom scheme: the Rust handler streams
 // raw bytes with Referer spoofing, app proxy support and cache headers — no
 // base64 over IPC. The custom scheme's URL shape differs per webview:
