@@ -135,6 +135,8 @@ export const useSettingsStore = defineStore('settings', () => {
     const hoverImagePreview = ref(true);
     /** 悬停楼中楼回复时高亮其叙事线（回复的上文），其余回复压暗 */
     const highlightReplyChain = ref(true);
+    /** 用户回复页是否启用右侧帖子上下文预览 */
+    const replyContextPreview = ref(false);
     /** 帖子内容里的多张图片以网格排布（图片间不再逐张换行，网格带间距） */
     const imageGrid = ref(false);
     const onlyAuthor = ref(false);
@@ -188,6 +190,9 @@ export const useSettingsStore = defineStore('settings', () => {
                 break;
             case 'highlight_reply_chain':
                 highlightReplyChain.value = Boolean(value);
+                break;
+            case 'reply_context_preview':
+                replyContextPreview.value = Boolean(value);
                 break;
             case 'image_grid':
                 imageGrid.value = Boolean(value);
@@ -499,6 +504,7 @@ export const useSettingsStore = defineStore('settings', () => {
         showCollectionRail,
         hoverImagePreview,
         highlightReplyChain,
+        replyContextPreview,
         imageGrid,
         onlyAuthor,
         noImage, mediaBlocks, mediaPolicy, isMediaBlocked, settingsError, wallpaperBusy,
@@ -562,7 +568,7 @@ export const useSettingsStore = defineStore('settings', () => {
         },
 
         pick: [
-            'showUserId', 'showCollectionRail', 'hoverImagePreview', 'highlightReplyChain', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'customCssPath', 'customCssEnabled', 'accentMode', 'customAccentColor',
+            'showUserId', 'showCollectionRail', 'hoverImagePreview', 'highlightReplyChain', 'replyContextPreview', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'customCssPath', 'customCssEnabled', 'accentMode', 'customAccentColor',
             'wallpaperPath', 'wallpaperAccent', 'wallpaperBlur', 'wallpaperEffect', 'wallpaperSolidColor',
             'useProxy', 'proxyUrl', 'enableAutoSign', 'blockList',
             'threadSaveDefaults', 'archiveOnlineFallback',

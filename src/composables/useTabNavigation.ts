@@ -35,6 +35,12 @@ export function useTabNavigation() {
 
   const openThread = (id: OpenThreadPayload, options: OpenThreadOptions = {}): void => {
     const key = generateUniqueId(`ViewThread${id}`);
+    const existing = tabStore.tabs.find(tab => tab.key === String(key));
+    if (existing && options.floor && options.floor > 0) {
+      const existingProps = existing.props ?? (existing.props = {});
+      existingProps.initialFloor = options.floor;
+      existingProps.navigationRequestId = Number(existingProps.navigationRequestId ?? 0) + 1;
+    }
     tabStore.addTab({
       key: String(key),
       icon: '/assets/loading.svg',
@@ -43,6 +49,8 @@ export function useTabNavigation() {
       props: {
         tid: id,
         key_: key,
+        ...(options.floor ? { initialFloor: options.floor } : {}),
+        ...(options.floor ? { navigationRequestId: 1 } : {}),
         ...(options.local ? { local: true } : {})
       },
       origin: loadingOrigin('/assets/loading.svg', options.title || '正在加载')

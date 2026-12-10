@@ -10,4 +10,6 @@ export interface OpenSearchInBarPayload {
 export interface OpenThreadOptions {
   local?: boolean;
   title?: string;
+  /** Open the thread near a floor when the destination can resolve it. */
+  floor?: number;
 }

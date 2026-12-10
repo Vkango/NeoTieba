@@ -42,6 +42,8 @@ interface Props {
   key_: string | number;
   local?: boolean;
   compact?: boolean;
+  initialFloor?: number;
+  navigationRequestId?: number;
 }
 
 interface Emits {
@@ -680,6 +682,28 @@ const navigateToFloor = async (id: string, edge?: 'start' | 'end') => {
   }
 };
 
+const navigateToInitialFloor = async (floor: number): Promise<void> => {
+  if (!Number.isFinite(floor) || floor < 1) return;
+  let target = threadList.value.find(post => Number(post.floor) === floor);
+  if (!target) {
+    const page = Math.ceil(floor / 30);
+    const loaded = await loadData(page, true, false);
+    if (!loaded) return;
+    isLoading.value = false;
+    await nextTick();
+    target = threadList.value.find(post => Number(post.floor) === floor);
+  }
+  if (target) {
+    await navigateToFloor(String(target.id));
+  } else {
+    await loadData(1, true, false);
+  }
+};
+
+watch(() => props.navigationRequestId, requestId => {
+  if (requestId && props.initialFloor) void navigateToInitialFloor(Number(props.initialFloor));
+});
+
 defineExpose({ navigateToFloor });
 
 async function toggleReader() {
@@ -746,7 +770,9 @@ onMounted(async () => {
     isSaving.value = await threadSaveStatus(String(props.tid)).catch(() => false);
   }
   isLoading.value = true;
-  await loadData();
+  const targetFloor = Number(props.initialFloor ?? 0);
+  if (targetFloor > 0) await navigateToInitialFloor(targetFloor);
+  else await loadData(1, true, onlyThreadAuthor.value);
   isLoading.value = false;
 });
 onActivated(scheduleReadingPosition);

@@ -3,7 +3,7 @@
     <div class="thread-preview">
       <div class="thread-content" ref="contentElement" v-html="content">
       </div>
-      <div class="thread-info">
+      <div v-if="showTime" class="thread-info">
         <span class="material-symbols-outlined" style="font-size: 16px;">schedule</span>{{ create_time1 }}
       </div>
     </div>
@@ -41,6 +41,10 @@ const props = defineProps({
     type: String,
     required: true,
     default: 0
+  },
+  showTime: {
+    type: Boolean,
+    default: true,
   },
 })
 

@@ -1,5 +1,7 @@
 <template>
-  <div class="thread" data-kb-item :class="{ 'thread-opened': openedInPane }" @click="onThreadClicked">
+  <div class="thread" data-kb-item :role="selectable ? 'button' : undefined" :tabindex="selectable ? 0 : undefined"
+    :aria-pressed="selectable ? selected : undefined" :class="{ 'thread-opened': openedInPane, selected }"
+    @click="onThreadClicked" @keydown.enter.prevent="onThreadClicked" @keydown.space.prevent="onThreadClicked">
     <div class="user-info">
       <div class="avatar"><RemoteImage kind="avatars" class="avatar"
           :src="'https://gss0.bdstatic.com/6LZ1dD3d1sgCo2Kml5_Y_D3/sys/portrait/item/' + avatar" /></div>
@@ -35,9 +37,10 @@ function formatDate(timestamp: number): string {
   const ss = String(date.getSeconds()).padStart(2, "0");
   return `${yyyy}/${mm}/${dd} ${hh}:${minute}:${ss}`;
 }
-const emit = defineEmits<{ openThread: [threadId: string | number] }>();
+const emit = defineEmits<{ openThread: [threadId: string | number]; select: [] }>();
 function onThreadClicked() {
-  emit('openThread', props.threadId);
+  if (props.selectable) emit('select');
+  else emit('openThread', props.threadId);
 }
 const { isOpenedInPane } = useOpenedThreadHighlight();
 const props = defineProps({
@@ -76,7 +79,9 @@ const props = defineProps({
     type: String,
     required: true,
     default: 0
-  }
+  },
+  selectable: { type: Boolean, default: false },
+  selected: { type: Boolean, default: false }
 })
 onMounted(() => {
   create_time1.value = formatDate(props.create_time);
@@ -94,6 +99,24 @@ const openedInPane = computed(() => isOpenedInPane(props.threadId));
 .thread {
   width: calc(100% - 10px);
   padding: 5px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+  border: 1px solid transparent;
+}
+
+.thread:hover {
+  background: rgba(var(--text-color), 0.045);
+}
+
+.thread.selected {
+  background: rgba(var(--primary-color), 0.09);
+  border-color: rgba(var(--primary-color), 0.28);
+}
+
+.thread:focus-visible {
+  outline: 2px solid rgba(var(--primary-color), 0.75);
+  outline-offset: 2px;
 }
 
 .thread-img {
