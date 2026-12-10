@@ -25,6 +25,7 @@ export interface ArchiveSummary extends ThreadArchiveMeta {
     pageCount: number;
     pageCountLz: number;
     floorCount: number;
+    filePath: string;
 }
 
 export interface ThreadSaveOptions {
@@ -147,6 +148,18 @@ export function archiveReadPage(
 
 export function archiveList(): Promise<ArchiveSummary[]> {
     return invoke<ArchiveSummary[]>('archive_list');
+}
+
+export function archiveGetDir(): Promise<string> {
+    return invoke<string>('archive_get_dir');
+}
+
+export function archiveSetDir(path: string): Promise<string> {
+    return invoke<string>('archive_set_dir', { path });
+}
+
+export function archiveImport(paths: string[]): Promise<ArchiveSummary[]> {
+    return invoke<ArchiveSummary[]>('archive_import', { paths });
 }
 
 export function archiveDelete(tid: string | number): Promise<void> {

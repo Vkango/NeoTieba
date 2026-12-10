@@ -13,6 +13,7 @@ import { connectionMessage } from '@/utils/settings-policy';
 import { invoke } from '@tauri-apps/api/core';
 import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 import { appLogDir } from '@tauri-apps/api/path';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { WALLPAPER_EFFECT_OPTIONS, GLOBAL_FONT_OPTIONS } from '@/stores/settings';
 
 // Props 定义
@@ -41,6 +42,8 @@ const selectingWallpaper = ref(false);
 const testing = ref(false);
 const checkingUpdates = ref(false);
 const updateDesc = ref('按构建日期检查正式版及预发布版本');
+const archiveDir = ref('');
+const archiveDirBusy = ref(false);
 const latestReleaseUrl = ref('');
 const connectionTestDesc = ref('测试当前网络配置是否可用');
 const wallpaperDesc = ref(settingsStore.wallpaperPath ? `当前壁纸：${settingsStore.wallpaperPath.split(/[\\/]/).pop()}` : '选择本地图片作为背景壁纸');
@@ -326,6 +329,7 @@ const loadUsers = async (): Promise<void> => {
 // 生命周期钩子
 onMounted(async (): Promise<void> => {
   await loadUsers();
+  void invoke<string>('archive_get_dir').then(path => { archiveDir.value = path; }).catch(() => undefined);
   void loadSystemFonts();
   updateTabMeta?.({ key: props.key_, title: "设置", icon: "/assets/settings.svg", icon_invert: true });
 });
@@ -426,6 +430,20 @@ const handleSettingAction = (setting: SettingItem): void => {
   } else if ('action' in setting && setting.action === 'custom_css_remove') {
     settingsStore.removeCustomCssFile();
   }
+};
+
+const chooseArchiveDir = async (): Promise<void> => {
+  if (archiveDirBusy.value) return;
+  try {
+    const selected = await openDialog({ directory: true, multiple: false, title: '选择归档保存目录' });
+    const path = Array.isArray(selected) ? selected[0] : selected;
+    if (!path) return;
+    archiveDirBusy.value = true;
+    archiveDir.value = await invoke<string>('archive_set_dir', { path });
+    sendToast?.('归档保存目录已更新', 2500);
+  } catch (error) {
+    sendToast?.(`设置归档目录失败：${String(error)}`, 3500);
+  } finally { archiveDirBusy.value = false; }
 };
 
 const openDevTools = (): void => {
@@ -637,6 +655,11 @@ const onScroll = (_target: HTMLElement): void => {
               <div style="font-size: 25px; font-weight: bold;">保存</div>
             </div>
             <div class="setting-section">
+              <div class="setting-group">
+                <div class="setting-group-label">归档位置</div>
+                <Item icon="folder_open" title="归档保存目录" :desc="archiveDir || '加载中…'" type="button"
+                  @click="chooseArchiveDir" />
+              </div>
               <div v-for="group in saveSettingGroups" :key="group.title" class="setting-group">
                 <div class="setting-group-label">{{ group.title }}</div>
                 <Item v-for="setting in group.items" :key="setting.id" :title="setting.title" :desc="setting.desc"

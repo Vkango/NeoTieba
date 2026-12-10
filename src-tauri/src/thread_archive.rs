@@ -24,6 +24,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{command, AppHandle, Manager, Runtime};
 
 pub const META_NAME: &str = "meta.json";
+const INDEX_FILE: &str = "archive-history.json";
 const PAGES_DIR: &str = "pages";
 const PAGES_LZ_DIR: &str = "pages_lz";
 const FLOORS_DIR: &str = "floors";
@@ -64,6 +65,7 @@ pub struct ArchiveSummary {
     pub page_count_lz: u32,
     pub floor_count: u32,
     pub media_count: u32,
+    pub file_path: String,
 }
 
 pub fn now_unix() -> i64 {
@@ -100,9 +102,136 @@ pub fn archive_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+#[derive(Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct ArchiveHistory {
+    version: u32,
+    default_dir: Option<PathBuf>,
+    paths: HashMap<String, PathBuf>,
+    metadata: HashMap<String, ThreadMeta>,
+}
+
+fn history_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| format!("Failed to resolve config dir: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))?;
+    Ok(dir.join(INDEX_FILE))
+}
+
+fn load_history<R: Runtime>(app: &AppHandle<R>) -> Result<ArchiveHistory, String> {
+    let path = history_path(app)?;
+    match fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|e| format!("Invalid archive history {}: {e}", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ArchiveHistory {
+            version: 1,
+            ..Default::default()
+        }),
+        Err(e) => Err(format!("Failed to read {}: {e}", path.display())),
+    }
+}
+
+fn save_history<R: Runtime>(app: &AppHandle<R>, history: &ArchiveHistory) -> Result<(), String> {
+    let path = history_path(app)?;
+    let bytes = serde_json::to_vec_pretty(history).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, bytes).map_err(|e| format!("Failed to write {}: {e}", tmp.display()))?;
+    #[cfg(windows)]
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| format!("Failed to replace {}: {e}", path.display()))?;
+    }
+    fs::rename(&tmp, &path).map_err(|e| format!("Failed to replace {}: {e}", path.display()))
+}
+
+fn default_archive_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
+    if let Ok(dir) = std::env::var("NEOTIEBA_ARCHIVE_DIR") {
+        if !dir.trim().is_empty() {
+            return Ok(PathBuf::from(dir.trim()));
+        }
+    }
+    if let Some(dir) = load_history(app)?.default_dir {
+        Ok(dir)
+    } else {
+        archive_dir(app)
+    }
+}
+
 pub fn archive_path<R: Runtime>(app: &AppHandle<R>, tid: &str) -> Result<PathBuf, String> {
     validate_tid(tid)?;
-    Ok(archive_dir(app)?.join(format!("{tid}.tar")))
+    let mut history = load_history(app)?;
+    if let Some(path) = history.paths.get(tid).filter(|path| path.is_file()) {
+        return Ok(path.clone());
+    }
+    let legacy = archive_dir(app)?.join(format!("{tid}.tar"));
+    let path = if legacy.is_file() {
+        legacy
+    } else {
+        default_archive_dir(app)?.join(format!("{tid}.tar"))
+    };
+    history.paths.insert(tid.to_string(), path.clone());
+    save_history(app, &history)?;
+    Ok(path)
+}
+
+#[command]
+pub fn archive_set_dir<R: Runtime>(app: AppHandle<R>, path: String) -> Result<String, String> {
+    let dir = PathBuf::from(path);
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))?;
+    let canonical = fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+    let mut history = load_history(&app)?;
+    history.version = 1;
+    history.default_dir = Some(canonical.clone());
+    save_history(&app, &history)?;
+    Ok(canonical.to_string_lossy().into_owned())
+}
+
+#[command]
+pub fn archive_get_dir<R: Runtime>(app: AppHandle<R>) -> Result<String, String> {
+    Ok(default_archive_dir(&app)?.to_string_lossy().into_owned())
+}
+
+fn register_imported_path(
+    history: &mut ArchiveHistory,
+    path: &Path,
+) -> Result<ArchiveSummary, String> {
+    let path =
+        fs::canonicalize(path).map_err(|e| format!("Cannot access {}: {e}", path.display()))?;
+    if path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+        != Some("tar")
+    {
+        return Err(format!("Not a .tar archive: {}", path.display()));
+    }
+    let meta = read_meta_at(&path)?
+        .ok_or_else(|| format!("{} has no archive metadata", path.display()))?;
+    validate_tid(&meta.tid)?;
+    let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    let summary = summarize_archive(&path, meta.clone(), size)?;
+    // A duplicate tid intentionally changes only the mapping. Neither archive
+    // is moved, overwritten, or removed.
+    history.paths.insert(meta.tid.clone(), path);
+    history.metadata.insert(meta.tid.clone(), meta);
+    Ok(summary)
+}
+
+#[command]
+pub fn archive_import<R: Runtime>(
+    app: AppHandle<R>,
+    paths: Vec<String>,
+) -> Result<Vec<ArchiveSummary>, String> {
+    let mut history = load_history(&app)?;
+    let mut imported = Vec::new();
+    for raw in paths {
+        imported.push(register_imported_path(&mut history, Path::new(&raw))?);
+    }
+    history.version = 1;
+    save_history(&app, &history)?;
+    Ok(imported)
 }
 
 // ---------------------------------------------------------------------------
@@ -574,6 +703,7 @@ fn summarize_archive(
         page_count_lz: member_names_at(path, &format!("{PAGES_LZ_DIR}/"))?.len() as u32,
         floor_count: member_names_at(path, &format!("{FLOORS_DIR}/"))?.len() as u32,
         media_count: member_names_at(path, &format!("{MEDIA_DIR}/"))?.len() as u32,
+        file_path: path.to_string_lossy().into_owned(),
         file_size,
         meta,
     })
@@ -581,23 +711,51 @@ fn summarize_archive(
 
 #[command]
 pub fn archive_list<R: Runtime>(app: AppHandle<R>) -> Result<Vec<ArchiveSummary>, String> {
-    let dir = archive_dir(&app)?;
-    let mut entries: Vec<(PathBuf, ArchiveSummary)> = Vec::new();
-    for entry in fs::read_dir(&dir).map_err(|e| format!("Failed to read {}: {e}", dir.display()))? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("tar") {
-            continue;
+    let mut history = load_history(&app)?;
+    let mut candidates: HashMap<String, PathBuf> = history.paths.clone();
+    for dir in [archive_dir(&app)?, default_archive_dir(&app)?] {
+        if let Ok(items) = fs::read_dir(dir) {
+            for entry in items.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("tar") {
+                    continue;
+                }
+                if let Ok(Some(meta)) = read_meta_at(&path) {
+                    if !candidates
+                        .get(&meta.tid)
+                        .is_some_and(|known| known.is_file())
+                    {
+                        candidates.insert(meta.tid, path);
+                    }
+                }
+            }
         }
-        let file_size = entry
-            .metadata()
-            .map(|m| m.len())
-            .map_err(|e| format!("Failed to stat {}: {e}", path.display()))?;
-        let Some(meta) = read_meta_at(&path).unwrap_or(None) else {
+    }
+    let mut entries = Vec::new();
+    let mut valid_paths = HashMap::new();
+    for (tid, path) in candidates {
+        let Ok(Some(meta)) = read_meta_at(&path) else {
             continue;
         };
-        entries.push((path.clone(), summarize_archive(&path, meta, file_size)?));
+        if meta.tid != tid {
+            continue;
+        }
+        let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        if let Ok(summary) = summarize_archive(&path, meta, size) {
+            valid_paths.insert(tid, path.clone());
+            history
+                .metadata
+                .insert(summary.meta.tid.clone(), summary.meta.clone());
+            entries.push((path, summary));
+        }
     }
+    if history.paths != valid_paths {
+        history.paths = valid_paths;
+    }
+    history
+        .metadata
+        .retain(|tid, _| history.paths.contains_key(tid));
+    save_history(&app, &history)?;
     entries.sort_by_key(|(_, summary)| std::cmp::Reverse(summary.meta.updated_at));
     Ok(entries.into_iter().map(|(_, summary)| summary).collect())
 }
@@ -609,7 +767,11 @@ pub fn archive_delete<R: Runtime>(app: AppHandle<R>, tid: String) -> Result<(), 
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("Failed to delete {}: {e}", path.display())),
-    }
+    }?;
+    let mut history = load_history(&app)?;
+    history.paths.remove(&tid);
+    history.metadata.remove(&tid);
+    save_history(&app, &history)
 }
 
 #[command]
@@ -707,6 +869,36 @@ mod tests {
         assert_eq!(reloaded.saved_pages, vec![1]);
         assert_eq!(reloaded.tid, "123");
         cleanup(&path);
+    }
+
+    #[test]
+    fn importing_duplicate_tid_changes_mapping_without_touching_archives() {
+        let original = temp_tar("import-original");
+        let shared = temp_tar("import-shared");
+        cleanup(&original);
+        cleanup(&shared);
+        for (path, title) in [(&original, "original"), (&shared, "shared")] {
+            let mut meta = ThreadMeta::default();
+            meta.tid = "987654".into();
+            meta.title = title.into();
+            let json = serde_json::to_vec(&meta).unwrap();
+            append_members_at(path, &[(META_NAME.into(), json)]).unwrap();
+        }
+        let original_bytes = fs::read(&original).unwrap();
+        let shared_bytes = fs::read(&shared).unwrap();
+        let mut history = ArchiveHistory::default();
+
+        register_imported_path(&mut history, &original).unwrap();
+        register_imported_path(&mut history, &shared).unwrap();
+
+        assert_eq!(
+            history.paths.get("987654").unwrap(),
+            &fs::canonicalize(&shared).unwrap()
+        );
+        assert_eq!(fs::read(&original).unwrap(), original_bytes);
+        assert_eq!(fs::read(&shared).unwrap(), shared_bytes);
+        cleanup(&original);
+        cleanup(&shared);
     }
 
     #[test]

@@ -6,6 +6,7 @@ import ThreadSaveDialog from '@/components/common/ThreadSaveDialog.vue';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
   archiveDelete,
+  archiveImport,
   archiveList,
   threadSaveCancel,
   threadSaveStart,
@@ -17,6 +18,7 @@ import { resolveProxyUrl } from '@/core/request';
 import { useSettingsStore, type ThreadSaveDefaults } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
 import { useTabNavigation } from '@/composables/useTabNavigation';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 
 interface Props {
   key_: string | number;
@@ -98,6 +100,24 @@ const refresh = async (): Promise<void> => {
     sendToast?.('读取归档失败', 3000);
   } finally {
     isLoading.value = false;
+  }
+};
+
+const importArchives = async (): Promise<void> => {
+  try {
+    const selected = await openDialog({
+      multiple: true,
+      directory: false,
+      title: '导入帖子归档',
+      filters: [{ name: '贴吧归档', extensions: ['tar'] }],
+    });
+    const paths = Array.isArray(selected) ? selected : selected ? [selected] : [];
+    if (!paths.length) return;
+    const imported = await archiveImport(paths);
+    await refresh();
+    sendToast?.(`已导入 ${imported.length} 个归档`, 2500);
+  } catch (error) {
+    sendToast?.(`导入归档失败：${String(error)}`, 4000);
   }
 };
 
@@ -197,6 +217,9 @@ onBeforeUnmount(() => {
         <div class="library-title">归档</div>
         <input v-model="searchInput" class="library-search" type="text" placeholder="搜索标题 / 吧名 / 帖子ID"
           data-kb-search autocomplete="off" />
+        <button class="library-import" title="导入共享的 tar 归档" @click="importArchives">
+          <span class="material-symbols-outlined">file_upload</span><span>导入</span>
+        </button>
       </div>
 
       <transition name="fade1">
@@ -286,6 +309,18 @@ onBeforeUnmount(() => {
   font-size: 20px;
   font-weight: bold;
   margin-right: auto;
+}
+
+.library-import {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(var(--text-color), 0.16);
+  border-radius: 8px;
+  padding: 7px 11px;
+  color: rgb(var(--text-color));
+  background: rgba(var(--text-color), 0.05);
+  cursor: pointer;
 }
 
 .library-empty {

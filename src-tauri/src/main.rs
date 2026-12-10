@@ -15,8 +15,8 @@ use cookie_manager::{
 use file_io::{copy_file_to_install_dir, read_file, read_file_bytes, write_file};
 use request::{fetch_image, fetch_media_image, http_request, test_connection, RequestSchema};
 use thread_archive::{
-    archive_delete, archive_list, archive_media_lookup, archive_read_floor, archive_read_meta,
-    archive_read_page,
+    archive_delete, archive_get_dir, archive_import, archive_list, archive_media_lookup,
+    archive_read_floor, archive_read_meta, archive_read_page, archive_set_dir,
 };
 use thread_save::{thread_save_cancel, thread_save_start, thread_save_status, SaveJobs};
 use tauri::Manager;
@@ -556,6 +556,9 @@ fn main() {
             archive_list,
             archive_delete,
             archive_media_lookup,
+            archive_get_dir,
+            archive_set_dir,
+            archive_import,
             thread_save_start,
             thread_save_cancel,
             thread_save_status
