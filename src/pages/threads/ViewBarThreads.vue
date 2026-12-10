@@ -9,7 +9,7 @@ import type { BawuGroup } from '@/types/common';
 import { getCurrentUser, type User as ManagedUser } from '@/services/user-manage';
 import { useShareCard, barUrl } from '@/services/share-card/useShareCard';
 import { useSettingsStore } from '@/stores/settings';
-import { currentAccentHex, setForumAccentPair } from '@/styles/theme';
+import { currentAccentHex, isLightColor, setForumAccentPair } from '@/styles/theme';
 import { extractAccentPair } from '@/utils/color-extract';
 import { formatNumber } from '@/utils/helper';
 
@@ -164,6 +164,7 @@ const signButtonBackground = computed(() => {
   const color = themeColor.value;
   return color.startsWith('var(') ? `rgba(${color.slice(4, -1)}, 1)` : color;
 });
+const signButtonTextColor = computed(() => isLightColor(themeColor.value) ? '#1f2937' : '#ffffff');
 const signButtonState = computed(() => {
   if (!isFollowed.value) {
     return { main: isFollowing.value ? '关注中…' : '关注', signed: false };
@@ -647,7 +648,7 @@ onBeforeUnmount((): void => {
                 <span class="level-score"> ({{ levelScoreText }})</span>
               </div>
               <RippleButton class="sign-button" :class="{ signed: signButtonState.signed }"
-                :style="signButtonState.signed ? {} : { backgroundColor: signButtonBackground }"
+                :style="signButtonState.signed ? {} : { backgroundColor: signButtonBackground, color: signButtonTextColor }"
                 :disabled="isSignedIn || isSigning || isFollowing" @click.stop="handleSignButtonClick">
                 <span class="sign-main">{{ signButtonState.main }}</span>
               </RippleButton>
@@ -754,6 +755,7 @@ onBeforeUnmount((): void => {
                         </div>
                         <div class="sign-row">
                           <button class="mini-sign-btn" :class="{ signed: isSignedIn }"
+                            :style="isSignedIn ? {} : { color: signButtonTextColor }"
                             :disabled="isSignedIn || isSigning" @click="handleSignIn">
                             {{ isSignedIn ? '今日已签到' : (isSigning ? '签到中…' : '签到') }}
                           </button>
@@ -1115,7 +1117,6 @@ onBeforeUnmount((): void => {
   border: none;
   border-radius: 999px;
   background-color: rgba(var(--primary-color), 1);
-  color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1372,7 +1373,6 @@ onBeforeUnmount((): void => {
   gap: 2px;
   padding: 8px 30px;
   border-radius: 999px;
-  color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   transition: transform 0.2s ease, opacity 0.2s ease;
 }

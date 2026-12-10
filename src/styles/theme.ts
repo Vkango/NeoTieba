@@ -5,6 +5,29 @@ import { seedToAccentPair, type AccentPair } from '@/utils/color-extract';
 export type ThemeMode = 'auto' | 'light' | 'dark';
 export type AccentMode = 'forum' | 'wallpaper' | 'custom';
 
+/** 判断颜色是否偏浅，适合在浅色背景上使用深色前景色。 */
+export function isLightColor(color: string): boolean {
+    let value = color.trim();
+    if (value.startsWith('var(') && typeof document !== 'undefined') {
+        const variable = value.slice(4, -1).trim();
+        value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    }
+
+    let channels: number[] | null = null;
+    const hex = value.match(/^#?([\da-f]{3}|[\da-f]{6})$/i)?.[1];
+    if (hex) {
+        const expanded = hex.length === 3 ? [...hex].map(char => char + char).join('') : hex;
+        channels = [0, 2, 4].map(index => parseInt(expanded.slice(index, index + 2), 16));
+    } else {
+        const rgb = value.match(/(?:rgba?\()?\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i);
+        if (rgb) channels = rgb.slice(1, 4).map(Number);
+    }
+
+    if (!channels) return true;
+    const [r, g, b] = channels;
+    return (r * 299 + g * 587 + b * 114) / 1000 >= 160;
+}
+
 export function readableAccentHex(hex: string): string {
     const value = hex.replace('#', '').trim();
     if (!/^[0-9a-f]{6}$/i.test(value)) return '#3b82f6';
