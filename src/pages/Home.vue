@@ -4,7 +4,7 @@
       <div v-if="!isLoading" class="bgr">
         <div class="list-title">为你推荐</div>
         <div class="thread-list">
-          <Thread :tid="item.id" :uid="item.author.id" @openUser="emit('openUser', item.author.id)" @openThread="emit('openThread', item.id)"
+          <Thread class="thread--full-width" :tid="item.id" :uid="item.author.id" @openUser="emit('openUser', item.author.id)" @openThread="emit('openThread', item.id)"
             v-for="item in threadList" :key="item.id" :thread_title="item.title"
             :media="(item.media || []) as MediaItem[]" :user_name="item.author.display_name || item.author.user_name"
             :avatar="item.author.portrait"
@@ -132,7 +132,4 @@ const nextPage = async (): Promise<void> => {
   gap: 10px;
 }
 
-.thread {
-  width: 100%;
-}
 </style>

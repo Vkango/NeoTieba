@@ -110,7 +110,7 @@ const onScroll = () => {
         </div>
 
         <div class="result" v-if="searchType == 1 && searchResult">
-          <Thread :tid="item.tid" :uid="item.user.uid" @openUser="emit('openUser', item.user.uid)" @openThread="emit('openThread', item.tid)"
+          <Thread class="thread--full-width" :tid="item.tid" :uid="item.user.uid" @openUser="emit('openUser', item.user.uid)" @openThread="emit('openThread', item.tid)"
             v-for="item in searchResult" :thread_title="item.title"
             :user_name="item.user.user_name || item.user.show_nickname || '(未知)'"
             :avatar="item.user.portrait.match(/tb\.1\.[^/]+/) ? item.user.portrait.match(/tb\.1\.[^/]+/)[0] : '0'"
@@ -155,25 +155,13 @@ const onScroll = () => {
 </template>
 
 <style scoped>
-.thread {
-  width: 100%;
-}
-
 .desc {
-  font-size: 13px;
-  opacity: 0.5;
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
 .bar-name {
-  font-size: 16px;
-  font-weight: bold;
-  width: 200px;
-  height: 30px;
-  line-height: 30px;
-  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -235,13 +223,6 @@ const onScroll = () => {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.list-title {
-  padding: 10px 5px;
-  font-size: 16px;
-  font-weight: bold;
-  position: relative;
 }
 
 .container1 {

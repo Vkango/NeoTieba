@@ -217,10 +217,7 @@ const getIconPath = (icon: string | undefined): string => {
   text-overflow: ellipsis;
 }
 
-.ripple-button-title {
-  font-size: 13px;
-  margin-top: 5px;
-}
+
 
 .tab-ripplebutton.selected {
   background-color: rgba(var(--text-color), 0.1);

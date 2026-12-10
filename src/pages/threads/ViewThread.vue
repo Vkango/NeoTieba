@@ -1615,14 +1615,10 @@ const nextPage = async (): Promise<void> => {
   justify-content: center;
 }
 
-.banner-content .title {
-  font-size: 20px;
-  font-weight: bold;
-}
+
 
 .banner-content .description {
   margin-top: 5px;
-  opacity: 0.5;
 }
 
 .banner-content {
@@ -1633,27 +1629,13 @@ const nextPage = async (): Promise<void> => {
   gap: 30px;
 }
 
-.bar-banner .background-image {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-}
 
-.image-container img {
-  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
-  mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
-  filter: blur(20px);
-}
 
-.bar-banner .avatar {
-  width: 80px;
-  height: 80px;
-  border-radius: 10px;
-}
+
+
+
 
 .bar-banner {
-  width: 100%;
   height: 200px;
-  position: relative;
 }
 </style>

@@ -54,18 +54,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.thread-info {
-  display: flex;
-  gap: 5px;
-  opacity: 0.5;
-  align-items: center;
-}
 
-.thread-media {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+
+
 
 .thread .avatar {
   width: 30px;
@@ -77,23 +68,10 @@ onMounted(() => {
 .thread {
   width: 100%;
   padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  font-size: 13px;
-  gap: 10px;
 }
 
 
-.thread-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 
-.user-info {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+
+
 </style>

@@ -729,8 +729,7 @@ onBeforeUnmount(() => {
 }
 
 .user-info {
-    display: flex;
-    align-items: baseline;
+  align-items: baseline;
     gap: 0px;
     flex-direction: column;
 }

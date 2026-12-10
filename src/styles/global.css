@@ -114,7 +114,8 @@ h3 {
     margin-top: 30px;
 }
 
-input {
+/* 基础表单控件外观；组件可用本地类名定义专属尺寸与布局。 */
+:where(input) {
     border: none;
     outline: none;
     border-radius: 5px;
@@ -123,48 +124,49 @@ input {
     box-sizing: border-box;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-textarea {
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"])),
+:where(textarea) {
     color: rgb(var(--text-color));
     background-color: rgba(var(--background-color), .9);
 }
 
-input::placeholder,
-textarea::placeholder {
+:where(input)::placeholder,
+:where(textarea)::placeholder {
     color: rgba(var(--text-color), .5);
 }
 
-input:not([type="range"]):not([type="color"]),
-textarea,
-select {
+:where(input:not([type="range"]):not([type="color"])),
+:where(textarea),
+:where(select) {
     color: rgb(var(--text-color));
     background-color: rgba(var(--background-color), 0.55);
 }
 
-input:not([type="range"]):not([type="color"])::placeholder,
-textarea::placeholder {
+:where(input:not([type="range"]):not([type="color"]))::placeholder,
+:where(textarea)::placeholder {
     color: rgba(var(--text-color), 0.5);
 }
 
-button {
+/* 原生按钮的共享基础外观；具体按钮布局由组件类名负责。 */
+:where(button) {
     border-radius: 8px;
     border: 1px solid transparent;
     padding: 0.6em 1.2em;
     font-size: 1em;
     font-weight: 500;
     font-family: inherit;
-    color: #0f0f0f;
+    color: rgb(var(--text-color));
     transition: border-color 0.25s;
     box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
     cursor: pointer;
     outline: none;
 }
 
-button:hover {
+:where(button):hover {
     border-color: #396cd8;
 }
 
-button:active {
+:where(button):active {
     border-color: #396cd8;
     background-color: #e8e8e8;
 }
@@ -180,6 +182,7 @@ button:active {
 }
 
 .desc {
+    font-size: 13px;
     opacity: 0.5;
 }
 
@@ -195,6 +198,82 @@ button:active {
     font-size: 16px;
     font-weight: bold;
     position: relative;
+}
+
+/* Shared layout for thread metadata and preview content across thread cards. */
+.thread-info {
+    display: flex;
+    gap: 5px;
+    opacity: 0.5;
+    align-items: center;
+}
+
+.thread-media {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.thread-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ripple-button-title {
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.bar-name {
+    width: 200px;
+    height: 30px;
+    line-height: 30px;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.banner-content .title {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.banner-content .description {
+    opacity: 0.5;
+}
+
+/* Shared profile and forum banner structure; page components own banner height. */
+.bar-banner {
+    width: 100%;
+    position: relative;
+}
+
+.image-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 300px;
+    pointer-events: none;
+}
+
+.bar-banner .background-image {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+}
+
+.image-container img {
+    -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
+    mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
+    filter: blur(20px);
+}
+
+.bar-banner .avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
 }
 
 .icon_ {
@@ -254,50 +333,6 @@ button:active {
     position: fixed;
 }
 
-.container {
-    display: flex;
-    flex-direction: row;
-    position: absolute;
-    width: calc(100% - 70px);
-    top: 45px;
-    left: 70px;
-    height: calc(100% - 45px);
-    border-radius: 5px 0 0 0;
-}
-
-.list {
-    top: 0;
-    height: 100%;
-    position: relative;
-    width: 220px;
-    padding: 5px 10px;
-    background-color: rgba(30, 31, 32, 0.3);
-}
-
-.navi {
-    top: 0px;
-    width: 70px;
-    position: fixed;
-    display: flex;
-    flex-direction: column;
-    padding: 5px 0;
-    background-color: rgba(30, 31, 32, 0);
-    overflow-y: auto;
-}
-
-.navi-button {
-    opacity: 0.5;
-    transition: opacity 0.2s ease;
-}
-
-.navi-button:hover {
-    opacity: 0.8;
-}
-
-.navi-button.selected {
-    opacity: 1;
-}
-
 .filter-button {
     font-size: 80%;
     opacity: 0.5;
@@ -313,16 +348,6 @@ button:active {
     font-weight: bold;
 }
 
-.tab {
-    position: relative;
-    width: 100%;
-    height: 48px;
-}
-
-.tab-pane {
-    width: 100%;
-}
-
 .tabs {
     position: fixed;
     top: 0px;
@@ -335,15 +360,9 @@ button:active {
     overflow-y: hidden;
 }
 
-/* 已在分屏中打开且正在显示的帖子条目高亮（列表页激活时） */
-.thread.thread-opened {
-    background-color: rgba(var(--primary-color), 0.1);
-}
-
+/* Shared thread-card base; width and padding variants stay with each owning component. */
 .thread {
-    width: 80%;
     box-sizing: border-box;
-    padding: 5px 10px;
     display: flex;
     flex-direction: column;
     border-radius: 8px;
@@ -352,6 +371,12 @@ button:active {
     transition: background-color 0.3s ease;
 }
 
+/* Shared state across Thread, ThreadLite, and UserReply roots. */
+.thread.thread-opened {
+    background-color: rgba(var(--primary-color), 0.1);
+}
+
+/* Shared avatar sizing crosses RemoteImage's component boundary. */
 .thread .avatar {
     width: 35px;
     height: 35px;
@@ -416,100 +441,7 @@ button:active {
     margin-bottom: 5px;
 }
 
-.notification-container {
-    position: fixed;
-    display: flex;
-    flex-direction: column;
-    z-index: 2000;
-    overflow-y: auto;
-    overflow-x: hidden;
-    right: 0px;
-    top: 50px;
-    padding-right: 10px;
-    height: calc(100% - 50px);
-    pointer-events: none;
-    width: min(300px, calc(100vw - 90px));
-}
-
-.notification {
-    pointer-events: all;
-    background-color: rgba(var(--background-color), 0.5);
-    backdrop-filter: blur(var(--blur-value));
-    border-radius: 4px;
-    box-shadow: 0px 3px 10px -3px rgba(0, 0, 0, 0.6);
-    width: calc(100% - 10px);
-    margin: 10px;
-    margin-top: 0px;
-}
-
-.notification-source {
-    font-size: 12px;
-    margin-bottom: 4px;
-    text-align: left;
-    width: 210px;
-    opacity: 0.5;
-    word-wrap: break-word;
-    align-items: center;
-    display: flex;
-    gap: 5px;
-}
-
-.notification-title {
-    font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 4px;
-    text-align: left;
-    width: 250px;
-    color: rgba(var(--text-color));
-    word-wrap: break-word;
-}
-
-.notification-message {
-    font-size: 14px;
-    color: rgba(var(--text-color), 0.5);
-    text-align: left;
-    width: 100%;
-    margin-top: 5px;
-    height: fit-content;
-}
-
-.notification-content {
-    width: 100%;
-    background-color: rgba(var(--background-color), 0.2);
-}
-
-.notification-close,
-.notification-hide {
-    border: none;
-    background: none;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: absolute;
-    box-shadow: none;
-    width: 32px;
-    padding: 0;
-    height: 32px;
-    opacity: 0.5;
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-}
-
-.notification-close:hover,
-.notification-hide:hover {
-    opacity: 1;
-}
-
-.notification-close {
-    right: 0px;
-    top: 0px;
-}
-
-.notification-hide {
-    right: 30px;
-    top: 0px;
-}
-
+/* Vue transition classes are shared by pages/components and intentionally remain global. */
 .notification-box-enter-active,
 .notification-box-leave-active {
     transition: all 0.3s ease;

@@ -77,18 +77,9 @@ const props = defineProps({
 const openedInPane = computed(() => isOpenedInPane(props.tid));
 </script>
 <style scoped>
-.thread-info {
-  display: flex;
-  gap: 5px;
-  opacity: 0.5;
-  align-items: center;
-}
 
-.thread-media {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+
+
 
 .thread .avatar {
   width: 30px;
@@ -100,11 +91,10 @@ const openedInPane = computed(() => isOpenedInPane(props.tid));
 .thread {
   width: 80%;
   padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  font-size: 13px;
-  gap: 10px;
+}
+
+.thread.thread--full-width {
+  width: 100%;
 }
 
 .thread-img {
@@ -113,20 +103,12 @@ const openedInPane = computed(() => isOpenedInPane(props.tid));
   border-radius: 5px;
 }
 
-.thread-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+
 
 .thread-preview .thread-title {
   font-weight: bold;
   font-size: 16px;
 }
 
-.user-info {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+
 </style>

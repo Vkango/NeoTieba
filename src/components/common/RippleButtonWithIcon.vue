@@ -27,10 +27,7 @@ defineProps({
 
 </script>
 <style scoped>
-.ripple-button-title {
-  font-size: 13px;
-  margin-top: 5px;
-}
+
 
 #RippleButton {
   background-color: transparent;

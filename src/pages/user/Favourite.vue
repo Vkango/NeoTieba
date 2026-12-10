@@ -87,7 +87,7 @@ const handleClick = (id: string | number): void => {
       <div class="bgr" v-if="!isLoading">
         <div class="list-title">我的收藏</div>
         <div style="display: flex; gap: 10px; flex-direction: row; flex-wrap: wrap;">
-          <ThreadLite :tid="item.thread_id" :uid="item.author.user_id" @click="handleClick(item.thread_id)" v-for="item in threadList"
+          <ThreadLite class="thread--full-width" :tid="item.thread_id" :uid="item.author.user_id" @click="handleClick(item.thread_id)" v-for="item in threadList"
             :thread_title="item.title" :media="item.media" :user_name="item.author.name_show || item.author.name"
             :avatar="item.author.user_portrait" :create_time="item.last_time"
             :style="{ opacity: item.is_deleted ? 0.5 : 1 }"
@@ -109,24 +109,11 @@ const handleClick = (id: string | number): void => {
   margin: 0 auto;
 }
 
-.thread {
-  width: 100%;
-}
-
 .desc {
-  font-size: 13px;
-  opacity: 0.5;
   margin-top: 5px;
 }
 
-.bar-name {
-  font-size: 16px;
-  font-weight: bold;
-  width: 200px;
-  height: 30px;
-  line-height: 30px;
-  overflow: hidden;
-}
+
 
 .bar-button {
   display: flex;
@@ -148,10 +135,4 @@ const handleClick = (id: string | number): void => {
   border-radius: 8px;
 }
 
-.list-title {
-  padding: 10px 5px;
-  font-size: 16px;
-  font-weight: bold;
-  position: relative;
-}
 </style>

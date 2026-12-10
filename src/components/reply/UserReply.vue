@@ -84,24 +84,16 @@ onMounted(() => {
 const openedInPane = computed(() => isOpenedInPane(props.threadId));
 </script>
 <style scoped>
-.thread-info {
-  display: flex;
-  gap: 5px;
-  opacity: 0.5;
-  align-items: center;
-}
 
 
 
-.thread-media {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+
+
 
 
 .thread {
   width: calc(100% - 10px);
+  padding: 5px 10px;
 }
 
 .thread-img {
@@ -110,22 +102,14 @@ const openedInPane = computed(() => isOpenedInPane(props.threadId));
   border-radius: 5px;
 }
 
-.thread-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+
 
 .thread-preview .thread-title {
   font-weight: bold;
   font-size: 16px;
 }
 
-.user-info {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+
 
 .user-info:hover {
   background-color: transparent;

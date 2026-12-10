@@ -128,20 +128,21 @@ onMounted(() => {
 })
 </script>
 <style scoped>
+.thread {
+  width: 80%;
+  padding: 5px 10px;
+}
+
+.thread.thread--full-width {
+  width: 100%;
+}
+
 .thread-info {
-  display: flex;
-  gap: 5px;
-  opacity: 0.5;
-  align-items: center;
   flex-wrap: wrap;
 }
 
 
-.thread-media {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+
 
 
 .thread-img {
@@ -149,11 +150,7 @@ onMounted(() => {
   border-radius: 5px;
 }
 
-.thread-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+
 
 .thread-title-row {
   display: flex;
@@ -174,9 +171,6 @@ onMounted(() => {
 }
 
 .user-info {
-  display: flex;
-  gap: 10px;
-  align-items: center;
   width: fit-content;
   transition: background-color 0.3s ease;
   border-radius: 5px;

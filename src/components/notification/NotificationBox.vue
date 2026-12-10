@@ -230,6 +230,7 @@ const handleMouseUp = (event: MouseEvent, id: string | number): void => {
   font-weight: bold;
   margin-bottom: 4px;
   color: rgba(var(--text-color));
+  text-align: left;
 }
 
 .notification-message {

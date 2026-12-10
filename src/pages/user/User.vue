@@ -363,14 +363,10 @@ hr {
   flex-wrap: wrap;
 }
 
-.banner-content .title {
-  font-size: 20px;
-  font-weight: bold;
-}
+
 
 .banner-content .description {
   margin-top: 5px;
-  opacity: 0.5;
 }
 
 /* 横幅：背景图绝对定位铺底，内容走常规流，横幅随内容撑高（至少 200px），
@@ -387,37 +383,18 @@ hr {
   min-width: 0;
 }
 
-.image-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 300px;
-  pointer-events: none;
-}
 
-.bar-banner .background-image {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
-}
 
-.image-container img {
-  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
-  mask-image: linear-gradient(rgba(0, 0, 0, 0.1), transparent);
-  filter: blur(20px);
-}
+
+
+
 
 .bar-banner .avatar {
-  width: 80px;
-  height: 80px;
   border-radius: 80px;
 }
 
 .bar-banner {
-  width: 100%;
   min-height: 200px;
-  position: relative;
 }
 
 .bar-buttons {

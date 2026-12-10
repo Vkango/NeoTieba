@@ -242,6 +242,101 @@ defineExpose({
 });
 </script>
 <style scoped>
+.notification-container {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  z-index: 2000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  right: 0;
+  top: 50px;
+  padding-right: 10px;
+  height: calc(100% - 50px);
+  pointer-events: none;
+  width: min(300px, calc(100vw - 90px));
+}
+
+.notification {
+  pointer-events: all;
+  background-color: rgba(var(--background-color), 0.5);
+  backdrop-filter: blur(var(--blur-value));
+  border-radius: 4px;
+  box-shadow: 0 3px 10px -3px rgba(0, 0, 0, 0.6);
+  width: calc(100% - 10px);
+  margin: 10px;
+  margin-top: 0;
+}
+
+.notification-source {
+  font-size: 12px;
+  margin-bottom: 4px;
+  text-align: left;
+  width: 210px;
+  opacity: 0.5;
+  word-wrap: break-word;
+  align-items: center;
+  display: flex;
+  gap: 5px;
+}
+
+.notification-title {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 4px;
+  text-align: left;
+  width: 250px;
+  color: rgb(var(--text-color));
+  word-wrap: break-word;
+  text-align: left;
+}
+
+.notification-message {
+  font-size: 14px;
+  color: rgba(var(--text-color), 0.5);
+  text-align: left;
+  width: 100%;
+  margin-top: 5px;
+  height: fit-content;
+}
+
+.notification-content {
+  width: 100%;
+  background-color: rgba(var(--background-color), 0.2);
+}
+
+.notification-close,
+.notification-hide {
+  border: none;
+  background: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  box-shadow: none;
+  width: 32px;
+  padding: 0;
+  height: 32px;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.notification-close:hover,
+.notification-hide:hover {
+  opacity: 1;
+}
+
+.notification-close {
+  right: 0;
+  top: 0;
+}
+
+.notification-hide {
+  right: 30px;
+  top: 0;
+}
+
 ::-webkit-scrollbar {
   display: none;
 }

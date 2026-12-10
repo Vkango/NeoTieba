@@ -382,7 +382,8 @@ const onScroll = (_target: HTMLElement): void => {
 </script>
 
 <template>
-  <Container ref="containerRef" class="page" :tab-key="props.key_" :scroll-key="`setting-${props.key_}`" @yscroll="onScroll">
+  <Container ref="containerRef" class="page" :tab-key="props.key_" :scroll-key="`setting-${props.key_}`"
+    @yscroll="onScroll">
     <div class="setting-page" :class="{ narrow: isNarrow }">
 
       <!-- 窄内容区二级页顶栏 -->
@@ -527,9 +528,8 @@ const onScroll = (_target: HTMLElement): void => {
               <div style="font-size: 25px; font-weight: bold;">快捷键</div>
             </div>
             <div class="setting-section">
-              <Item icon="keyboard" title="启用键盘控制" type="toggle"
-                desc="关闭后所有快捷键失效；按 ? 可随时查看当前键位" :value="settingsStore.keyboardEnabled"
-                @update:value="updateSetting('keyboard_enabled', $event)" />
+              <Item icon="keyboard" title="启用键盘控制" type="toggle" desc="关闭后所有快捷键失效；按 ? 可随时查看当前键位"
+                :value="settingsStore.keyboardEnabled" @update:value="updateSetting('keyboard_enabled', $event)" />
               <HotkeySettings />
             </div>
           </div>
@@ -569,7 +569,10 @@ const onScroll = (_target: HTMLElement): void => {
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  padding-top: 20px;
+}
+
+.setting-page.narrow {
+  padding: 5% 10%;
 }
 
 .setting-layout {
@@ -594,6 +597,7 @@ const onScroll = (_target: HTMLElement): void => {
   overflow-x: hidden;
   padding-right: 8px;
   box-sizing: border-box;
+  padding: 20px 8px;
 }
 
 .setting-user {
@@ -609,11 +613,11 @@ const onScroll = (_target: HTMLElement): void => {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 8px;
+  padding: 20px 8px;
   box-sizing: border-box;
 }
 
-.setting-body > .settings-content {
+.setting-body>.settings-content {
   width: 85.7%;
 }
 
@@ -678,7 +682,7 @@ const onScroll = (_target: HTMLElement): void => {
     flex: 1;
   }
 
-  .setting-body > .settings-content {
+  .setting-body>.settings-content {
     width: 100%;
   }
 

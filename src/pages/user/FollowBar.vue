@@ -96,21 +96,12 @@ onMounted(() => {
 }
 
 .desc {
-  font-size: 13px;
-  opacity: 0.5;
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-.bar-name {
-  font-size: 16px;
-  font-weight: bold;
-  width: 200px;
-  height: 30px;
-  line-height: 30px;
-  overflow: hidden;
-}
+
 
 .bar-button {
   display: flex;
@@ -144,10 +135,4 @@ onMounted(() => {
   border-radius: 8px;
 }
 
-.list-title {
-  padding: 10px 5px;
-  font-size: 16px;
-  font-weight: bold;
-  position: relative;
-}
 </style>

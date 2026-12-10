@@ -124,10 +124,7 @@ function handleSlider(value: number) {
   margin-left: auto;
 }
 
-.ripple-button-title {
-  font-size: 13px;
-  margin-top: 5px;
-}
+
 
 .item-desc {
   color: rgba(var(--text-color), 0.5);

@@ -233,6 +233,11 @@ onBeforeUnmount(() => {
 
 </script>
 <style scoped>
+.thread {
+  width: 80%;
+  padding: 5px 10px;
+}
+
 .sticky-sentinel {
   height: 1px;
   margin-top: -1px;
@@ -317,26 +322,14 @@ onBeforeUnmount(() => {
 }
 
 .thread-info {
-  display: flex;
-  gap: 5px;
-  opacity: 0.5;
-  align-items: center;
   flex-wrap: wrap;
   width: fit-content;
 }
 
-.thread-media {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 
 
-.thread-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+
+
 
 .thread-preview .thread-title {
   font-weight: bold;
