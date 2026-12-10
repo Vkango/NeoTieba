@@ -63,10 +63,14 @@ async function contentToHtml(
     host.querySelectorAll('video, audio').forEach(node => node.remove());
     await Promise.all(Array.from(host.querySelectorAll('img')).map(async img => {
         img.removeAttribute('style');
+        // processContentElements wraps remote sources in the `media:` scheme.
+        // Share cards are rasterized by html-to-image, which cannot reliably
+        // fetch that custom scheme; use the original URL kept on the element.
+        const src = img.getAttribute('data-remote-src') || img.getAttribute('data-full-src') || img.getAttribute('src') || '';
+        if (!src || src.startsWith('data:') || !/^https?:/i.test(src) || src.includes('archive.localhost')) return;
         img.removeAttribute('data-full-src');
         img.removeAttribute('data-remote-src');
-        const src = img.getAttribute('src') || '';
-        if (!src || src.startsWith('data:') || !/^https?:/i.test(src) || src.includes('archive.localhost')) return;
+        img.loading = 'eager';
         img.src = await toDataUrl(src);
     }));
     return host.innerHTML;
@@ -115,6 +119,16 @@ async function generateShareCard(
     });
     try {
         app.mount(host);
+        // Ensure the resolved inline images have decoded before taking the
+        // screenshot. A couple of animation frames alone are not sufficient
+        // when images are fetched asynchronously.
+        await Promise.all(Array.from(host.querySelectorAll('img')).map(img => {
+            if (img instanceof HTMLImageElement && img.complete) return img.decode().catch(() => undefined);
+            return new Promise<void>(resolve => {
+                img.addEventListener('load', () => resolve(), { once: true });
+                img.addEventListener('error', () => resolve(), { once: true });
+            });
+        }));
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
         const node = host.firstElementChild;
