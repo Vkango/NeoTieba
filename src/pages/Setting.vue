@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, computed, inject, watch, type ComputedRef, type Ref } from 'vue';
+import { onMounted, ref, reactive, computed, inject, watch, type ComputedRef, type Ref } from 'vue';
 import Container from '@/components/common/Container.vue';
 import { useNarrowLayout } from '@/composables/useNarrowLayout';
 import { getUserList, type User } from '@/services/user-manage';
@@ -73,48 +73,35 @@ const loadSystemFonts = async (): Promise<void> => {
 const user: Ref<User[]> = ref([]);
 const showUserManage = ref<boolean>(false);
 const currentPage = ref<number>(0);
-const generalSettingItems = ref<MenuSettingItem[]>([{
-  title: '显示',
-  icon: '/assets/personalize.svg',
-  id: 0,
-},
-{
-  title: '网络',
-  icon: '/assets/network_check.svg',
-  id: 1,
-}, {
-  title: '保存',
-  icon: '/assets/inbox.svg',
-  id: 8,
-}, {
-  title: '快捷键',
-  icon: '/assets/list.svg',
-  id: 9,
-}, {
-  title: '关于',
-  icon: '/assets/info.svg',
-  id: 2,
-}]);
-
-const pluginSettings: Ref<MenuSettingItem[]> = ref([{
-  title: '插件管理',
-  icon: '/assets/plugin.svg',
-  id: 3,
-}, {
-  title: '自动签到',
-  icon: '/assets/plugin.svg',
-  id: 4,
-}, {
-  title: '屏蔽列表',
-  icon: '/assets/plugin.svg',
-  id: 5,
-}, {
-  title: '喝水小助手',
-  icon: '/assets/plugin.svg',
-  id: 6,
-}]);
-
-pluginSettings.value = [];
+const generalSettingItems: MenuSettingItem[] = [
+  { title: '显示', icon: '/assets/personalize.svg', id: 0 },
+  { title: '网络', icon: '/assets/network_check.svg', id: 1 },
+  { title: '保存', icon: '/assets/inbox.svg', id: 8 },
+  { title: '快捷键', icon: '/assets/list.svg', id: 9 },
+  { title: '关于', icon: '/assets/info.svg', id: 2 },
+];
+const pluginSettings: MenuSettingItem[] = [];
+type DisplaySubPageId = 'content-display' | 'appearance' | 'interaction';
+interface DisplaySubPage {
+  title: string;
+  icon: string;
+  id: DisplaySubPageId;
+}
+const displaySubPages: DisplaySubPage[] = [
+  { title: '内容显示', icon: 'visibility', id: 'content-display' },
+  { title: '外观与背景', icon: 'palette', id: 'appearance' },
+  { title: '交互', icon: 'touch_app', id: 'interaction' },
+];
+const currentDisplaySubPage = ref<DisplaySubPageId | null>(null);
+const currentDisplaySubPageTitle = computed(() =>
+  displaySubPages.find(item => item.id === currentDisplaySubPage.value)?.title ?? '显示');
+const selectDisplaySubPage = (id: DisplaySubPageId): void => {
+  currentDisplaySubPage.value = id;
+};
+const expandedGroups = reactive({ media: true, accent: true, wallpaper: true, customCss: true });
+const toggleGroup = (group: keyof typeof expandedGroups): void => {
+  expandedGroups[group] = !expandedGroups[group];
+};
 
 // 窄内容区：左侧分类栏变为入口列表，点选后在页内进入该分类（二级页），返回回到入口列表；
 // 宽内容区保持左右双栏
@@ -122,10 +109,12 @@ const containerRef = ref<InstanceType<typeof Container> | null>(null);
 const { isNarrow } = useNarrowLayout(() => containerRef.value?.getScrollElement() ?? null);
 const narrowOpen = ref(false);
 const subOpen = computed(() => isNarrow.value && narrowOpen.value);
+const displayDetailOpen = computed(() => currentPage.value === 0 && currentDisplaySubPage.value !== null);
 const currentTitle = computed(() =>
-  [...generalSettingItems.value, ...pluginSettings.value].find(item => item.id === currentPage.value)?.title ?? '设置');
+  [...generalSettingItems, ...pluginSettings].find(item => item.id === currentPage.value)?.title ?? '设置');
 const selectCategory = (id: number): void => {
   currentPage.value = id;
+  currentDisplaySubPage.value = null;
   narrowOpen.value = true;
 };
 watch(isNarrow, narrow => { if (!narrow) narrowOpen.value = false; });
@@ -165,15 +154,20 @@ const customCssDescription = computed(() => {
 });
 
 // 设置项配置
-const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
+const contentDisplaySettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'show_user_id', icon: 'person', title: '同时显示用户名与 ID', type: 'toggle', desc: '在帖子中同时显示用户名和用户 ID', value: settingsStore.showUserId },
   { id: 'only_author', icon: 'person', title: '默认只看楼主', type: 'toggle', desc: '打开帖子时优先只显示楼主内容', value: settingsStore.onlyAuthor },
   { id: 'no_image', icon: 'image_not_supported', title: '无图模式', type: 'toggle', desc: '按下方勾选项禁用媒体，保留表情与壁纸', value: settingsStore.noImage },
+  { id: 'image_grid', icon: 'grid_view', title: '图片以网格形式呈现', type: 'toggle', desc: '帖子里的多张图片不再逐张换行，而是等宽网格排列并保留间距；图片下方的文本等内容仍另起一行', value: settingsStore.imageGrid },
+]);
+
+const interactionSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'show_collection_rail', icon: 'collections_bookmark', title: '在导航中展示集锦预览', type: 'toggle', desc: '关闭后隐藏左侧头像栏，但仍可将标签拖入左侧区域加入集锦', value: settingsStore.showCollectionRail },
   { id: 'hover_image_preview', icon: 'zoom_in', title: '悬停快速预览图片', type: 'toggle', desc: '鼠标在帖子图片上短暂停留时，于右侧空白处浮动展示大图；空间不足时自动关闭，点击仍进入完整查看器', value: settingsStore.hoverImagePreview },
-  { id: 'image_grid', icon: 'grid_view', title: '图片以网格形式呈现', type: 'toggle', desc: '帖子里的多张图片不再逐张换行，而是等宽网格排列并保留间距；图片下方的文本等内容仍另起一行', value: settingsStore.imageGrid },
   { id: 'highlight_reply_chain', icon: 'forum', title: '点击高亮楼中楼叙事线', type: 'toggle', desc: '点击楼中楼回复的空白处，保留它与相关回复（逐级回复的上文与后续回应），其余回复压暗，再次点击同一条退出；悬停时若上文已滚出视野，仍在旁边浮窗直接展示这段对话', value: settingsStore.highlightReplyChain },
-  {
+]);
+
+const themeSettings: ComputedRef<SettingItem[]> = computed(() => [{
     id: 'theme',
     icon: 'palette',
     title: '主题',
@@ -185,8 +179,21 @@ const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
       { label: '浅色', value: 'light' },
       { label: '深色', value: 'dark' },
     ],
-  },
+  }]);
+
+const accentSettings: ComputedRef<SettingItem[]> = computed(() => [
   {
+    id: 'accent_mode', icon: 'color_lens', title: '主题色来源', type: 'select',
+    desc: '使用当前吧主题色、壁纸取色或固定自定义颜色', value: settingsStore.accentMode,
+    options: [{ label: '吧主题色', value: 'forum' }, { label: '壁纸取色', value: 'wallpaper' }, { label: '自定义主题色', value: 'custom' }],
+  },
+  ...(settingsStore.accentMode === 'custom' ? [{
+    id: 'custom_accent_color', icon: 'colorize', title: '自定义主题色', type: 'color' as const,
+    desc: '全局使用此颜色', value: settingsStore.customAccentColor,
+  }] : []),
+]);
+
+const globalFontSetting: ComputedRef<SettingItem> = computed(() => ({
     id: 'global_font',
     icon: 'text_fields',
     title: '全局字体',
@@ -194,11 +201,13 @@ const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
     desc: '选择应用界面使用的字体',
     value: settingsStore.globalFont,
     options: systemFonts.value,
-  },
+  }));
+
+const customCssSettings: ComputedRef<SettingItem[]> = computed(() => [
   {
     id: 'custom_css_import',
     icon: 'code',
-    title: '自定义 CSS 文件',
+    title: '导入自定义 CSS',
     type: 'button',
     desc: customCssDescription.value,
     action: 'custom_css_import',
@@ -229,8 +238,9 @@ const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
       action: 'custom_css_remove',
     },
   ] : []),
-  { id: 'accent_mode', icon: 'color_lens', title: '主题色来源', type: 'select', desc: '使用当前吧主题色、壁纸取色或固定自定义颜色', value: settingsStore.accentMode, options: [{ label: '吧主题色', value: 'forum' }, { label: '壁纸取色', value: 'wallpaper' }, { label: '自定义主题色', value: 'custom' }] },
-  ...(settingsStore.accentMode === 'custom' ? [{ id: 'custom_accent_color', icon: 'colorize', title: '自定义主题色', type: 'color' as const, desc: '全局使用此颜色', value: settingsStore.customAccentColor }] : []),
+]);
+
+const backgroundSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'wallpaper_accent', icon: 'contrast', title: '背景亮度', type: 'slider', desc: '亮度越高底色越淡 (0-100)', value: settingsStore.wallpaperAccent ?? 0, min: 0, max: 100 },
   {
     id: 'wallpaper_effect',
@@ -243,7 +253,7 @@ const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
   },
 ]);
 
-const backgroundSettings = computed<SettingItem[]>(() => [
+const backgroundDependentSettings: ComputedRef<SettingItem[]> = computed(() => [
   ...(settingsStore.wallpaperEffect === 'image'
     ? [
       { id: 'wallpaper', icon: 'wallpaper', title: '壁纸图片', type: 'button' as const, desc: wallpaperDesc.value, action: 'wallpaper' },
@@ -286,6 +296,16 @@ const threadSaveSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'ts_mediaConcurrency', icon: 'burst_mode', title: '媒体并发数', type: 'slider', desc: '同时下载的图片/视频数量，1 为串行（1-16）。', value: settingsStore.threadSaveDefaults.mediaConcurrency, min: 1, max: 16, step: 1 },
   { id: 'ts_retryCount', icon: 'refresh', title: '失败重试次数', type: 'slider', desc: '网络请求失败后自动重试的次数（0-5）', value: settingsStore.threadSaveDefaults.retryCount, min: 0, max: 5, step: 1 },
   { id: 'archive_online_fallback', icon: 'cloud_download', title: '未保存的内容联网获取', type: 'toggle', desc: '查看已保存帖子时，未归档的页面、楼中楼或媒体（如未保存头像）将自动尝试联网加载', value: settingsStore.archiveOnlineFallback },
+]);
+const saveContentSettings = computed(() => threadSaveSettings.value.filter(({ id }) =>
+  ['ts_onlyAuthor', 'ts_saveImages', 'ts_saveVideoAudio', 'ts_saveSubposts', 'ts_saveAvatars'].includes(id)));
+const saveRangeSettings = computed(() => threadSaveSettings.value.filter(({ id }) =>
+  ['ts_pageRange', 'ts_pageConcurrency', 'ts_floorConcurrency', 'ts_mediaConcurrency', 'ts_retryCount'].includes(id)));
+const offlineSettings = computed(() => threadSaveSettings.value.filter(({ id }) => id === 'archive_online_fallback'));
+const saveSettingGroups = computed(() => [
+  { title: '保存内容', items: saveContentSettings.value },
+  { title: '范围与速度', items: saveRangeSettings.value },
+  { title: '离线查看', items: offlineSettings.value },
 ]);
 
 // Computed
@@ -437,10 +457,10 @@ const onScroll = (_target: HTMLElement): void => {
 
       <!-- 窄内容区二级页顶栏 -->
       <div v-if="subOpen" class="sub-head">
-        <RippleButton class="sub-back" title="返回" @click="narrowOpen = false">
+        <RippleButton class="sub-back" title="返回" @click="displayDetailOpen ? currentDisplaySubPage = null : narrowOpen = false">
           <span class="material-symbols-outlined">arrow_back</span>
         </RippleButton>
-        <span class="sub-title">{{ currentTitle }}</span>
+        <span class="sub-title">{{ displayDetailOpen ? currentDisplaySubPageTitle : currentTitle }}</span>
       </div>
 
       <div class="setting-layout">
@@ -491,54 +511,109 @@ const onScroll = (_target: HTMLElement): void => {
               <span v-if="isNarrow" class="material-symbols-outlined nav-item-chevron">chevron_right</span>
             </div>
           </RippleButton>
-          <div v-if="pluginSettings.length" class="filter-button" style="padding: 0 8px">插件</div>
-          <RippleButton v-for="item in pluginSettings" :key="item.id" class="filter-button nav-item"
-            :class="{ selected: item.id === currentPage && !isNarrow }" @click="selectCategory(item.id)">
-            <div class="nav-item-inner">
-              <img :src="item.icon" width="16px" class="icon_">
-              <span class="nav-item-title">{{ item.title }}</span>
-              <span v-if="isNarrow" class="material-symbols-outlined nav-item-chevron">chevron_right</span>
-            </div>
-          </RippleButton>
         </div>
 
         <!-- 设置内容区域：窄内容区仅在进入某分类后显示 -->
         <div v-if="!isNarrow || subOpen" class="setting-body">
-          <!-- 显示设置 -->
-          <div v-if="currentPage === 0" class="settings-content">
+          <!-- 内容显示 -->
+          <div v-if="currentPage === 0 && currentDisplaySubPage === null" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
               <div style="font-size: 25px; font-weight: bold;">显示</div>
             </div>
-            <div class="setting-section">
-              <template v-for="setting in displaySettings" :key="setting.id">
+            <div class="setting-section display-subnav">
+              <Item v-for="item in displaySubPages" :key="item.id" :icon="item.icon" :title="item.title"
+                :desc="item.id === 'content-display' ? '用户名、图片和帖子内容的显示方式' : item.id === 'appearance' ? '主题、颜色、壁纸、字体和自定义样式' : '集锦预览、悬停预览和楼中楼互动'"
+                @click="selectDisplaySubPage(item.id)" />
+            </div>
+          </div>
+
+          <div v-if="currentPage === 0 && currentDisplaySubPage !== null" class="settings-content">
+            <div class="display-detail-head">
+              <RippleButton v-if="!subOpen" class="sub-back" title="返回显示设置" @click="currentDisplaySubPage = null">
+                <span class="material-symbols-outlined">arrow_back</span>
+              </RippleButton>
+              <div style="font-size: 25px; font-weight: bold;">{{ currentDisplaySubPageTitle }}</div>
+            </div>
+            <div v-if="currentDisplaySubPage === 'content-display'" class="setting-section">
+              <template v-for="setting in contentDisplaySettings" :key="setting.id">
                 <Item :title="setting.title" :desc="setting.desc" :icon="setting.icon" :type="setting.type"
                   :value="'value' in setting ? setting.value : undefined"
                   @update:value="updateSetting(setting.id, $event)"
                   :options="'options' in setting ? setting.options : []"
                   :placeholder="'placeholder' in setting ? setting.placeholder : undefined"
                   :min="'min' in setting ? setting.min : undefined" :max="'max' in setting ? setting.max : undefined"
-                  :step="'step' in setting ? setting.step : undefined" @click="handleSettingAction(setting)" />
-                <div v-if="setting.id === 'no_image' && settingsStore.noImage" class="media-setting-group"
+                  :step="'step' in setting ? setting.step : undefined"
+                  :expandable="setting.id === 'no_image' && settingsStore.noImage" :expanded="expandedGroups.media"
+                  @click="setting.id === 'no_image' ? toggleGroup('media') : handleSettingAction(setting)" />
+                <div v-if="setting.id === 'no_image' && settingsStore.noImage && expandedGroups.media" class="media-setting-group"
                   aria-label="无图模式禁用选项">
                   <Item v-for="mediaSetting in mediaSettings" :key="mediaSetting.id" :title="mediaSetting.title"
                     :desc="mediaSetting.desc" :icon="mediaSetting.icon" :type="mediaSetting.type"
                     :value="'value' in mediaSetting ? mediaSetting.value : undefined"
                     @update:value="updateSetting(mediaSetting.id, $event)" />
                 </div>
-                <div v-if="setting.id === 'wallpaper_effect' && backgroundSettings.length" class="media-setting-group"
-                  aria-label="背景模式设置">
-                  <Item v-for="backgroundSetting in backgroundSettings" :key="backgroundSetting.id"
-                    :title="backgroundSetting.title" :desc="backgroundSetting.desc" :icon="backgroundSetting.icon"
-                    :type="backgroundSetting.type"
-                    :value="'value' in backgroundSetting ? backgroundSetting.value : undefined"
-                    @update:value="updateSetting(backgroundSetting.id, $event)"
-                    :min="'min' in backgroundSetting ? backgroundSetting.min : undefined"
-                    :max="'max' in backgroundSetting ? backgroundSetting.max : undefined"
-                    :step="'step' in backgroundSetting ? backgroundSetting.step : undefined"
-                    @click="handleSettingAction(backgroundSetting)" />
-                </div>
               </template>
+            </div>
+            <div v-if="currentDisplaySubPage === 'appearance'" class="setting-section">
+              <div class="setting-group">
+                <div class="setting-group-label">颜色与主题</div>
+                <Item v-for="setting in themeSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                  :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                  :options="'options' in setting ? setting.options : []" @update:value="updateSetting(setting.id, $event)" />
+                <Item :title="accentSettings[0].title" :desc="accentSettings[0].desc" :icon="accentSettings[0].icon"
+                  :type="accentSettings[0].type" :value="'value' in accentSettings[0] ? accentSettings[0].value : undefined"
+                  :options="'options' in accentSettings[0] ? accentSettings[0].options : []"
+                  :expandable="settingsStore.accentMode === 'custom'" :expanded="expandedGroups.accent" @click="toggleGroup('accent')"
+                  @update:value="updateSetting(accentSettings[0].id, $event)" />
+                <div v-if="settingsStore.accentMode === 'custom' && expandedGroups.accent" class="media-setting-group">
+                  <Item v-for="setting in accentSettings.slice(1)" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                    @update:value="updateSetting(setting.id, $event)" />
+                </div>
+              </div>
 
+              <div class="setting-group">
+                <div class="setting-group-label">背景</div>
+                <Item :title="backgroundSettings[0].title" :desc="backgroundSettings[0].desc" :icon="backgroundSettings[0].icon"
+                  :type="backgroundSettings[0].type" :value="'value' in backgroundSettings[0] ? backgroundSettings[0].value : undefined"
+                  :min="'min' in backgroundSettings[0] ? backgroundSettings[0].min : undefined"
+                  :max="'max' in backgroundSettings[0] ? backgroundSettings[0].max : undefined"
+                  :step="'step' in backgroundSettings[0] ? backgroundSettings[0].step : undefined"
+                  @update:value="updateSetting(backgroundSettings[0].id, $event)" />
+                <Item :title="backgroundSettings[1].title" :desc="backgroundSettings[1].desc" :icon="backgroundSettings[1].icon"
+                  :type="backgroundSettings[1].type" :value="'value' in backgroundSettings[1] ? backgroundSettings[1].value : undefined"
+                  :options="'options' in backgroundSettings[1] ? backgroundSettings[1].options : []"
+                  :expandable="backgroundDependentSettings.length > 0" :expanded="expandedGroups.wallpaper" @click="toggleGroup('wallpaper')"
+                  @update:value="updateSetting(backgroundSettings[1].id, $event)" />
+                <div v-if="expandedGroups.wallpaper && backgroundDependentSettings.length" class="media-setting-group">
+                  <Item v-for="setting in backgroundDependentSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                    :min="'min' in setting ? setting.min : undefined" :max="'max' in setting ? setting.max : undefined"
+                    :step="'step' in setting ? setting.step : undefined" @update:value="updateSetting(setting.id, $event)"
+                    @click="handleSettingAction(setting)" />
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-group-label">全局字体、自定义 CSS</div>
+                <Item :title="globalFontSetting.title" :desc="globalFontSetting.desc" :icon="globalFontSetting.icon"
+                  :type="globalFontSetting.type" :value="'value' in globalFontSetting ? globalFontSetting.value : undefined"
+                  :options="'options' in globalFontSetting ? globalFontSetting.options : []"
+                  @update:value="updateSetting(globalFontSetting.id, $event)" />
+                <Item icon="code" title="自定义 CSS" :desc="customCssDescription" :expandable="true"
+                  :expanded="expandedGroups.customCss" @click="toggleGroup('customCss')" />
+                <div v-if="expandedGroups.customCss" class="media-setting-group">
+                  <Item v-for="setting in customCssSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                    @update:value="updateSetting(setting.id, $event)" @click="handleSettingAction(setting)" />
+                </div>
+              </div>
+            </div>
+
+            <div v-if="currentDisplaySubPage === 'interaction'" class="setting-section">
+              <Item v-for="setting in interactionSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                @update:value="updateSetting(setting.id, $event)" />
             </div>
           </div>
 
@@ -562,12 +637,15 @@ const onScroll = (_target: HTMLElement): void => {
               <div style="font-size: 25px; font-weight: bold;">保存</div>
             </div>
             <div class="setting-section">
-              <Item v-for="setting in threadSaveSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
-                :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
-                @update:value="updateSetting(setting.id, $event)"
-                :placeholder="'placeholder' in setting ? setting.placeholder : undefined"
-                :min="'min' in setting ? setting.min : undefined" :max="'max' in setting ? setting.max : undefined"
-                :step="'step' in setting ? setting.step : undefined" />
+              <div v-for="group in saveSettingGroups" :key="group.title" class="setting-group">
+                <div class="setting-group-label">{{ group.title }}</div>
+                <Item v-for="setting in group.items" :key="setting.id" :title="setting.title" :desc="setting.desc"
+                  :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                  @update:value="updateSetting(setting.id, $event)"
+                  :placeholder="'placeholder' in setting ? setting.placeholder : undefined"
+                  :min="'min' in setting ? setting.min : undefined" :max="'max' in setting ? setting.max : undefined"
+                  :step="'step' in setting ? setting.step : undefined" />
+              </div>
             </div>
           </div>
 
@@ -817,6 +895,36 @@ const onScroll = (_target: HTMLElement): void => {
 
 .settings-content {
   animation: fadeIn 0.3s ease;
+}
+
+.display-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.display-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.display-subnav {
+  width: 100%;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-group-label {
+  margin: 10px 6px 0;
+  color: rgba(var(--text-color), 0.52);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 @keyframes fadeIn {

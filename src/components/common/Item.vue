@@ -1,5 +1,5 @@
 <template>
-  <RippleButton id="RippleButton" @click="emit('click')" style="background-color: rgba(var(--text-color), 0.05);">
+  <RippleButton id="RippleButton" @click="emit('click')" :aria-expanded="expandable ? expanded : undefined" style="background-color: rgba(var(--text-color), 0.05);">
     <div class="item-content">
       <div class="item-icon">
         <span class="material-symbols-outlined">{{ icon }}</span>
@@ -34,6 +34,9 @@
           运行
         </button> -->
       </div>
+      <span v-if="expandable" class="material-symbols-outlined item-expander" aria-hidden="true">
+        {{ expanded ? 'expand_less' : 'expand_more' }}
+      </span>
     </div>
   </RippleButton>
 </template>
@@ -57,6 +60,8 @@ const props = withDefaults(defineProps<{
   min?: number;
   max?: number;
   step?: number;
+  expandable?: boolean;
+  expanded?: boolean;
 }>(), {
   type: 'default',
   value: '',
@@ -65,6 +70,8 @@ const props = withDefaults(defineProps<{
   min: 0,
   max: 100,
   step: 1,
+  expandable: false,
+  expanded: false,
 });
 
 const emit = defineEmits<{
@@ -122,6 +129,13 @@ function handleSlider(value: number) {
   display: flex;
   align-items: center;
   margin-left: auto;
+}
+
+.item-expander {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  color: rgba(var(--text-color), 0.52);
+  font-size: 20px;
 }
 
 
