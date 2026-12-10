@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, inject, provide, type Ref } from 'vue';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { PAGE_TAB_KEY } from '@/composables/useOpenedThreadHighlight';
 import { getCurrentUserBduss, getCurrentUserCookies } from '@/services/user-manage';
 import { useApiStore } from '@/stores';
@@ -52,6 +53,10 @@ const messagesOpen = ref(false);
 const subOpen = computed(() => isNarrow.value && messagesOpen.value);
 watch(isNarrow, narrow => { if (!narrow) messagesOpen.value = false; });
 
+const openServiceCenter = (): void => {
+  void openUrl('https://tieba.baidu.com/mo/q/hybrid-main-service/uegServiceCenter');
+};
+
 interface MyEntry { id: string; icon: string; label: string; sub?: boolean; action: () => void }
 const entries = computed<MyEntry[]>(() => [
   { id: 'favourite', icon: 'favorite', label: '收藏', action: () => emit('openFavourite') },
@@ -60,9 +65,7 @@ const entries = computed<MyEntry[]>(() => [
   { id: 'messages', icon: 'forum', label: '消息', sub: true, action: () => { messagesOpen.value = true; } },
   { id: 'collection', icon: 'collections_bookmark', label: '集锦', action: () => collectionStore.toggleDrawer() },
   { id: 'home', icon: 'gesture', label: '主页', action: () => emit('openUser', uid.value) },
-  { id: 'service', icon: 'medical_services', label: '服务', action: () => undefined },
-  { id: 'incognito', icon: 'footprint', label: '无痕', action: () => undefined },
-  { id: 'dnd', icon: 'dark_mode', label: '勿扰', action: () => undefined },
+  { id: 'service', icon: 'medical_services', label: '服务', action: openServiceCenter },
 ]);
 
 // API 实例
@@ -276,16 +279,9 @@ const history = (): void => {
             <div class="button-content" @click="emit('openUser', uid)"><span
                 class="material-symbols-outlined">gesture</span>主页</div>
           </RippleButton>
-          <RippleButton class="my-btn">
+          <RippleButton class="my-btn" @click="openServiceCenter">
             <div class="button-content"><span class="material-symbols-outlined">medical_services</span>服务</div>
           </RippleButton>
-          <RippleButton class="my-btn" style="border: 1px rgba(var(--text-color), 0.2) solid;">
-            <div class="button-content"><span class="material-symbols-outlined">footprint</span>无痕</div>
-          </RippleButton>
-          <RippleButton class="my-btn" style="border: 1px rgba(var(--text-color), 0.2) solid;">
-            <div class="button-content"><span class="material-symbols-outlined">dark_mode</span>勿扰</div>
-          </RippleButton>
-
           </div>
         </template>
 
