@@ -32,9 +32,11 @@ const emit = defineEmits<Emits>();
 
 // Inject
 const updateTabMeta = inject<(info: { key: string | number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
+const sendToast = inject<(title: string, duration: number) => void>('sendToast');
 const settingsStore = useSettingsStore();
-const actionError = ref('');
 const proxyError = computed(() => { try { validateProxy(settingsStore.useProxy, settingsStore.proxyUrl); return ''; } catch (error) { return String(error); } });
+watch(proxyError, error => { if (error) sendToast?.(error, 4000); }, { immediate: true });
+watch(() => settingsStore.settingsError, error => { if (error) sendToast?.(error, 4000); });
 const selectingWallpaper = ref(false);
 const testing = ref(false);
 const checkingUpdates = ref(false);
@@ -138,7 +140,6 @@ const currentSettingItems = computed<InfoItem[]>(() => [
   ...(latestReleaseUrl.value ? [{ title: '查看发布 / 下载', icon: 'download', desc: '打开最新发布页面，选择适用的安装包' }] : []),
 ]);
 async function openAboutItem(title: string) {
-  actionError.value = '';
   try {
     if (title === '检查更新') {
       if (checkingUpdates.value) return;
@@ -150,7 +151,7 @@ async function openAboutItem(title: string) {
     }
     const urls: Record<string, string> = { '更新历史': 'https://github.com/Vkango/NeoTieba/releases', '联系': 'https://github.com/Vkango/NeoTieba', '作者': 'https://github.com/Vkango', '查看发布 / 下载': latestReleaseUrl.value };
     if (urls[title]) await openUrl(urls[title]);
-  } catch (error) { actionError.value = String(error); }
+  } catch (error) { sendToast?.(String(error), 3000); }
 }
 
 const mediaSettings = computed<SettingItem[]>(() => (['avatars', 'videos', 'images', 'audio'] as MediaKind[]).map(kind => ({ id: `media_${kind}`, icon: 'block', title: `禁用${({ avatars: '头像', videos: '视频', images: '帖子配图', audio: '语音' })[kind]}`, type: 'toggle' as const, desc: '启用无图模式时生效', value: settingsStore.mediaPolicy[kind] })));
@@ -280,7 +281,6 @@ const handleQRLogin = (): void => {
 // 用户变更处理
 const handleUserChanged = async (): Promise<void> => {
   await loadUsers();
-  actionError.value = '';
   emit('userChanged');
 };
 
@@ -321,7 +321,7 @@ const pickWallpaper = async (): Promise<void> => {
       : previous;
   } catch (error) {
     wallpaperDesc.value = '选择壁纸失败';
-    actionError.value = String(error);
+    sendToast?.(String(error), 3000);
   } finally { selectingWallpaper.value = false; }
 };
 
@@ -361,7 +361,7 @@ const handleSettingAction = (setting: SettingItem): void => {
 
 const openDevTools = (): void => {
   invoke('toggle_devtools').catch((error) => {
-    actionError.value = `打开开发者工具失败：${String(error)}`;
+    sendToast?.(`打开开发者工具失败：${String(error)}`, 3000);
   });
 };
 
@@ -369,7 +369,7 @@ const openLogDir = async (): Promise<void> => {
   try {
     await openPath(await appLogDir());
   } catch (error) {
-    actionError.value = `打开日志目录失败：${String(error)}`;
+    sendToast?.(`打开日志目录失败：${String(error)}`, 3000);
   }
 };
 
@@ -454,8 +454,6 @@ const onScroll = (_target: HTMLElement): void => {
 
         <!-- 设置内容区域：窄内容区仅在进入某分类后显示 -->
         <div v-if="!isNarrow || subOpen" class="setting-body">
-          <p v-if="actionError || settingsStore.settingsError || proxyError" role="alert">{{ actionError ||
-            settingsStore.settingsError || proxyError }}</p>
           <!-- 显示设置 -->
           <div v-if="currentPage === 0" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
@@ -565,23 +563,37 @@ const onScroll = (_target: HTMLElement): void => {
 
 <style scoped>
 .setting-page {
-  width: 80%;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
   padding-top: 20px;
 }
 
 .setting-layout {
   display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding-left: 10%;
   gap: 15px;
   margin-top: 10px;
+  box-sizing: border-box;
 }
 
 .setting-nav {
   display: flex;
   flex-direction: column;
-  width: 25%;
+  flex: 0 0 22.22%;
   min-width: 200px;
+  min-height: 0;
   gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  box-sizing: border-box;
 }
 
 .setting-user {
@@ -592,8 +604,17 @@ const onScroll = (_target: HTMLElement): void => {
 }
 
 .setting-body {
-  width: 100%;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
+.setting-body > .settings-content {
+  width: 85.7%;
 }
 
 .nav-item {
@@ -644,12 +665,21 @@ const onScroll = (_target: HTMLElement): void => {
 @container page (max-width: 720px) {
   .setting-layout {
     flex-direction: column;
+    padding-left: 0;
   }
 
   .setting-nav {
-    width: 100%;
+    flex: 1;
     min-width: 0;
     gap: 6px;
+  }
+
+  .setting-body {
+    flex: 1;
+  }
+
+  .setting-body > .settings-content {
+    width: 100%;
   }
 
   .setting-user {
