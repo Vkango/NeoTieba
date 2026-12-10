@@ -713,7 +713,6 @@ html.macos .tabs {
     border-color: rgba(244, 67, 54, 0.16);
 }
 
-.external-link-url,
 .save-dialog input[type="text"],
 .save-advanced-grid input,
 .jump-card input,
@@ -806,6 +805,7 @@ html.macos .tabs {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .hotkey-help-enter-active,
     .hotkey-help-leave-active,
     .external-link-enter-active,

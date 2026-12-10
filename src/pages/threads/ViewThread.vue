@@ -109,6 +109,7 @@ const isThreadsLoading = ref<boolean>(true);
 const threadList: Ref<Post[]> = ref([]);
 const currentPage = ref<number>(1);
 const galleryOpen = ref(false);
+const galleryImageOnRight = ref(false);
 const readerOpen = ref(false);
 const readerRef = ref<InstanceType<typeof ThreadReader> | null>(null);
 const readerInitialPostId = ref('');
@@ -167,8 +168,11 @@ function moveResize(event: PointerEvent) {
     preferredContextHeight.value = Math.max(minimumPanelHeight.value,
       Math.min(maximumPanelHeight.value, bounds.bottom - event.clientY - 5));
   } else {
+    const width = galleryImageOnRight.value
+      ? event.clientX - bounds.left - 5
+      : bounds.right - event.clientX - 5;
     preferredContextWidth.value = Math.max(minimumPanelWidth.value,
-      Math.min(maximumPanelWidth.value, bounds.right - event.clientX - 5));
+      Math.min(maximumPanelWidth.value, width));
   }
   void nextTick(restoreLayoutAnchor);
 }
@@ -178,8 +182,8 @@ function endResize() {
   settleLayout();
 }
 function resizeWithKeyboard(event: KeyboardEvent) {
-  const growKey = isStacked.value ? 'ArrowUp' : 'ArrowLeft';
-  const shrinkKey = isStacked.value ? 'ArrowDown' : 'ArrowRight';
+  const growKey = isStacked.value ? 'ArrowUp' : galleryImageOnRight.value ? 'ArrowRight' : 'ArrowLeft';
+  const shrinkKey = isStacked.value ? 'ArrowDown' : galleryImageOnRight.value ? 'ArrowLeft' : 'ArrowRight';
   if (event.target !== event.currentTarget || ![growKey, shrinkKey, 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
   captureLayoutAnchor();
@@ -782,7 +786,7 @@ const nextPage = async (): Promise<void> => {
 
 <template>
   <div ref="viewElement" class="thread-view"
-    :class="{ compact: props.compact || galleryOpen, 'gallery-open': galleryOpen, 'context-collapsed': contextCollapsed, resizing, stacked: isStacked }"
+    :class="{ compact: props.compact || galleryOpen, 'gallery-open': galleryOpen, 'context-collapsed': contextCollapsed, resizing, stacked: isStacked, 'gallery-image-right': galleryImageOnRight }"
     :style="{ '--context-width': contextWidth + 'px', '--context-height': contextHeight + 'px' }" @keydown.esc="isJumpOpen = false">
     <ThreadReader v-if="readerOpen" ref="readerRef" :posts="visibleThreadList" :title="threadTitle"
       :tid="String(tid)" :local="props.local"
@@ -802,7 +806,8 @@ const nextPage = async (): Promise<void> => {
     <section class="gallery-stage" aria-label="帖子图片" :aria-hidden="!galleryOpen" :inert="!galleryOpen || undefined">
       <ImageViewer v-if="galleryOpen && selectedImage" :image-src="offlineResolver(selectedImage.src)"
         :fallback-src="selectedImage.src"
-        :content-width="isStacked ? viewWidth : Math.max(1, viewWidth - contextWidth - 10)" visible embedded>
+        :content-width="isStacked ? viewWidth : Math.max(1, viewWidth - contextWidth - 10)"
+        :content-align="!isStacked && galleryImageOnRight ? 'right' : 'left'" visible embedded>
         <template #gallery-island>
           <div v-if="islandPost" class="gallery-island">
             <RemoteImage kind="avatars" class="island-avatar" :src="islandAvatar" :alt="islandAuthorName" />
@@ -842,6 +847,11 @@ const nextPage = async (): Promise<void> => {
             @click="toggleGalleryAuthor()">只看楼主</button>
           <button type="button" class="gallery-button author-filter" :aria-pressed="galleryIncludeSubposts"
             @click="galleryIncludeSubposts = !galleryIncludeSubposts">包括楼中楼图片</button>
+          <button type="button" class="gallery-button" @click="galleryImageOnRight = !galleryImageOnRight"
+            :title="galleryImageOnRight ? '图片放到左侧' : '图片放到右侧'"
+            :aria-label="galleryImageOnRight ? '图片放到左侧' : '图片放到右侧'" :aria-pressed="galleryImageOnRight">
+            <span class="material-symbols-outlined">swap_horiz</span>
+          </button>
           <button type="button" class="gallery-button" @click="toggleGallery" title="退出看图模式" aria-label="退出看图模式">
             <span class="material-symbols-outlined">close</span>
           </button>
@@ -864,7 +874,8 @@ const nextPage = async (): Promise<void> => {
         :title="contextCollapsed ? '展开回复区域' : '收起回复区域'" :aria-expanded="!contextCollapsed" @click.stop="toggleContext">
         <span class="material-symbols-outlined">{{ isStacked
           ? (contextCollapsed ? 'keyboard_arrow_up' : 'keyboard_arrow_down')
-          : (contextCollapsed ? 'chevron_left' : 'chevron_right') }}</span>
+          : (galleryImageOnRight ? (contextCollapsed ? 'chevron_left' : 'chevron_right')
+            : (contextCollapsed ? 'chevron_right' : 'chevron_left')) }}</span>
       </button>
     </div>
     <section v-if="!readerOpen" class="thread-context" :aria-hidden="galleryOpen && contextCollapsed"
@@ -994,6 +1005,22 @@ const nextPage = async (): Promise<void> => {
   transform: translateX(0);
 }
 
+.gallery-image-right.gallery-open:not(.stacked) {
+  flex-direction: row-reverse;
+}
+
+.gallery-image-right:not(.stacked) .gallery-stage {
+  right: 0;
+  left: auto;
+  width: 100%;
+  border-radius: 5px 0 0 0;
+  transform: translateX(24px);
+}
+
+.gallery-image-right:not(.stacked).gallery-open .gallery-stage {
+  transform: translateX(0);
+}
+
 .gallery-spacer {
   flex: 0 0 0;
   min-width: 0;
@@ -1026,6 +1053,11 @@ const nextPage = async (): Promise<void> => {
   /* -webkit-backdrop-filter: blur(32px) saturate(1.15); */
 }
 
+.gallery-image-right:not(.stacked).gallery-open .thread-context {
+  margin-right: 0;
+  margin-left: 10px;
+}
+
 /* Keep glass on a sibling layer so the index can sample the replies above it. */
 .gallery-open .thread-context::before {
   content: '';
@@ -1044,6 +1076,16 @@ const nextPage = async (): Promise<void> => {
   z-index: 1;
   box-sizing: border-box;
   padding-right: 48px;
+}
+
+.gallery-image-right:not(.stacked).gallery-open .thread-context :deep(.component-container) {
+  padding-right: 0;
+  padding-left: 48px;
+}
+
+.gallery-image-right:not(.stacked).gallery-open .thread-context :deep(.floor-index:not(.panel)) {
+  right: auto;
+  left: 12px;
 }
 
 .context-collapsed.gallery-open .thread-context {

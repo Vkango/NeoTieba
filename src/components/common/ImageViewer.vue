@@ -16,7 +16,7 @@
             </div>
 
             <!-- Controls Bar -->
-            <div class="controls-shell">
+            <div class="controls-shell" :class="{ 'content-right': props.contentAlign === 'right' }">
                 <div class="controls-bar" @click.stop>
                     <slot name="gallery-controls"></slot>
                     <div class="zoom-info" role="button" tabindex="0" @keydown.enter="handleZoomMenu"
@@ -70,7 +70,7 @@
             </div>
 
             <!-- Dynamic Island (top bar, follows the bottom controls) -->
-            <div v-if="$slots['gallery-island']" class="island-shell">
+            <div v-if="$slots['gallery-island']" class="island-shell" :class="{ 'content-right': props.contentAlign === 'right' }">
                 <div class="island-bar" @click.stop>
                     <slot name="gallery-island"></slot>
                 </div>
@@ -106,6 +106,7 @@ const props = defineProps<{
     visible?: boolean;
     embedded?: boolean;
     contentWidth?: number;
+    contentAlign?: 'left' | 'right';
 }>();
 
 const emit = defineEmits<{
@@ -122,7 +123,8 @@ function trackControlsProximity(event: PointerEvent) {
     const bounds = overlayRef.value?.getBoundingClientRect();
     if (!bounds) return;
     const x = event.clientX - bounds.left;
-    nearBottom.value = x >= 0 && x <= (props.contentWidth ?? bounds.width)
+    const contentStart = props.contentAlign === 'right' ? bounds.width - (props.contentWidth ?? bounds.width) : 0;
+    nearBottom.value = x >= contentStart && x <= contentStart + (props.contentWidth ?? bounds.width)
         && event.clientY >= bounds.bottom - 120 && event.clientY <= bounds.bottom;
 }
 const imageFailed = ref(false);
@@ -171,7 +173,7 @@ const zoomMenu = ref({
 
 // Computed
 const wrapperStyle = computed(() => ({
-    transform: `translate(${translateX.value - (props.contentWidth === undefined ? 0 : (viewportWidth.value - availableWidth.value) / 2)}px, ${translateY.value}px) rotate(${rotation.value}deg) scale(${scale.value})`,
+    transform: `translate(${translateX.value + (props.contentWidth === undefined ? 0 : (props.contentAlign === 'right' ? 1 : -1) * (viewportWidth.value - availableWidth.value) / 2)}px, ${translateY.value}px) rotate(${rotation.value}deg) scale(${scale.value})`,
     transition: isDragging.value || props.contentWidth !== undefined ? 'none' : 'transform 0.15s ease-out'
 }));
 
@@ -579,6 +581,12 @@ html.macos .image-viewer-overlay:not(.embedded) {
     box-sizing: border-box;
     pointer-events: none;
     z-index: 20001;
+}
+
+.controls-shell.content-right,
+.island-shell.content-right {
+    left: auto;
+    right: 0;
 }
 
 .controls-visible .controls-bar {
