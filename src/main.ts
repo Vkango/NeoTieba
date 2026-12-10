@@ -8,6 +8,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { readText } from '@tauri-apps/plugin-clipboard-manager';
 import pluginManager from '@/plugin/plugin-manager';
 import { clipboardService } from "@/services/clipboard-service";
+import { useSettingsStore } from '@/stores/settings';
 // 图标字体随应用打包（原因见 global.css 的 .material-symbols-outlined）。
 // 需在 global.css 之前导入：那里声明的 font-family 依赖此处的 @font-face。
 import '@fontsource/material-symbols-outlined/400.css';
@@ -83,7 +84,17 @@ app.config.globalProperties.$pluginManager = pluginManager;
 // next task after all DOMContentLoaded listeners have run, so the initial
 // render (including the titlebar Teleport) reliably triggers that observer.
 function scheduleMount(): void {
-    setTimeout(() => app.mount("#app"), 0);
+    setTimeout(() => {
+        void (async () => {
+            try {
+                await useSettingsStore().initializeCustomCss();
+            } catch (error) {
+                console.error('Failed to load custom CSS:', error);
+            } finally {
+                app.mount("#app");
+            }
+        })();
+    }, 0);
 }
 
 if (document.readyState === "loading") {

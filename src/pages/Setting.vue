@@ -156,6 +156,14 @@ async function openAboutItem(title: string) {
 
 const mediaSettings = computed<SettingItem[]>(() => (['avatars', 'videos', 'images', 'audio'] as MediaKind[]).map(kind => ({ id: `media_${kind}`, icon: 'block', title: `禁用${({ avatars: '头像', videos: '视频', images: '帖子配图', audio: '语音' })[kind]}`, type: 'toggle' as const, desc: '启用无图模式时生效', value: settingsStore.mediaPolicy[kind] })));
 
+const customCssDescription = computed(() => {
+  if (settingsStore.customCssBusy) return '正在读取 CSS 文件…';
+  if (settingsStore.customCssError) return settingsStore.customCssError;
+  if (!settingsStore.customCssPath) return '导入外部 .css 文件，自定义字体大小和界面样式';
+  const fileName = settingsStore.customCssPath.split(/[\\/]/).pop() || settingsStore.customCssPath;
+  return `${settingsStore.customCssEnabled ? '已启用' : '已停用'}：${fileName}`;
+});
+
 // 设置项配置
 const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'show_user_id', icon: 'person', title: '同时显示用户名与 ID', type: 'toggle', desc: '在帖子中同时显示用户名和用户 ID', value: settingsStore.showUserId },
@@ -187,6 +195,40 @@ const displaySettings: ComputedRef<SettingItem[]> = computed(() => [
     value: settingsStore.globalFont,
     options: systemFonts.value,
   },
+  {
+    id: 'custom_css_import',
+    icon: 'code',
+    title: '自定义 CSS 文件',
+    type: 'button',
+    desc: customCssDescription.value,
+    action: 'custom_css_import',
+  },
+  ...(settingsStore.customCssPath ? [
+    {
+      id: 'custom_css_enabled',
+      icon: 'style',
+      title: '启用自定义 CSS',
+      type: 'toggle' as const,
+      desc: '停用时保留文件路径，重新启用会重新读取文件',
+      value: settingsStore.customCssEnabled,
+    },
+    {
+      id: 'custom_css_refresh',
+      icon: 'refresh',
+      title: '刷新自定义 CSS',
+      type: 'button' as const,
+      desc: '重新读取原文件中的最新内容',
+      action: 'custom_css_refresh',
+    },
+    {
+      id: 'custom_css_remove',
+      icon: 'delete',
+      title: '移除自定义 CSS',
+      type: 'button' as const,
+      desc: '清除文件引用并卸载自定义样式',
+      action: 'custom_css_remove',
+    },
+  ] : []),
   { id: 'accent_mode', icon: 'color_lens', title: '主题色来源', type: 'select', desc: '使用当前吧主题色、壁纸取色或固定自定义颜色', value: settingsStore.accentMode, options: [{ label: '吧主题色', value: 'forum' }, { label: '壁纸取色', value: 'wallpaper' }, { label: '自定义主题色', value: 'custom' }] },
   ...(settingsStore.accentMode === 'custom' ? [{ id: 'custom_accent_color', icon: 'colorize', title: '自定义主题色', type: 'color' as const, desc: '全局使用此颜色', value: settingsStore.customAccentColor }] : []),
   { id: 'wallpaper_accent', icon: 'contrast', title: '背景亮度', type: 'slider', desc: '亮度越高底色越淡 (0-100)', value: settingsStore.wallpaperAccent ?? 0, min: 0, max: 100 },
@@ -285,6 +327,7 @@ const handleUserChanged = async (): Promise<void> => {
 };
 
 const updateSetting = (id: string, value: string | boolean | number): void => {
+  if (id === 'custom_css_enabled') { void settingsStore.setCustomCssEnabled(Boolean(value)); return; }
   if (id.startsWith('media_')) { settingsStore.mediaBlocks = { ...settingsStore.mediaPolicy, [id.slice(5)]: Boolean(value) }; return; }
   if (id.startsWith('ts_')) {
     if (id === 'ts_pageRange') { settingsStore.threadSaveDefaults.pageRange = String(value); return; }
@@ -356,6 +399,12 @@ const handleSettingAction = (setting: SettingItem): void => {
     pickWallpaper();
   } else if ('action' in setting && setting.action === 'remove_wallpaper') {
     removeWallpaper();
+  } else if ('action' in setting && setting.action === 'custom_css_import') {
+    void settingsStore.importCustomCss();
+  } else if ('action' in setting && setting.action === 'custom_css_refresh') {
+    void settingsStore.refreshCustomCss();
+  } else if ('action' in setting && setting.action === 'custom_css_remove') {
+    settingsStore.removeCustomCssFile();
   }
 };
 

@@ -1,0 +1,21 @@
+/* 大字号：放大帖子正文、标题和辅助信息。 */
+:root {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+:root .thread-content {
+  font-size: 1.35rem;
+  line-height: 1.9;
+}
+
+:root .thread-preview .thread-title,
+:root .thread-title {
+  font-size: 1.25rem !important;
+  line-height: 1.55;
+}
+
+:root .desc,
+:root .thread-info {
+  font-size: 0.95rem;
+}

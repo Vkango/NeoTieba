@@ -1,0 +1,18 @@
+/* 高对比度：增强辅助文字、卡片边界和键盘焦点，兼容明暗主题。 */
+:root .desc,
+:root .thread-info {
+  opacity: 1 !important;
+}
+
+:root .thread {
+  border: 1px solid rgba(var(--text-color), 0.28);
+}
+
+:root .thread.thread-opened {
+  background-color: rgba(var(--primary-color), 0.2);
+}
+
+:root :focus-visible {
+  outline: 2px solid rgb(var(--primary-color));
+  outline-offset: 2px;
+}

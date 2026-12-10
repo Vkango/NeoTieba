@@ -7,6 +7,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { applyTheme as applyThemeMode, onSystemThemeChange, persistTheme, setAccentSource, setGlobalAccentPair, accentPairFromSeed, type AccentMode } from '@/styles/theme';
 import { extractAccentPair } from '@/utils/color-extract';
 import { HOTKEY_ACTION_MAP, type Combo } from '@/core/hotkeys';
+import { applyCustomCss, removeCustomCss } from '@/styles/custom-css';
 
 function guessMime(path: string): string {
     const lower = path.toLowerCase();
@@ -145,6 +146,11 @@ export const useSettingsStore = defineStore('settings', () => {
     function isMediaBlocked(kind: MediaKind): boolean { return mediaBlocked(noImage.value, mediaPolicy.value, kind); }
     const theme = ref<'auto' | 'light' | 'dark'>('auto');
     const globalFont = ref('');
+    const customCssPath = ref('');
+    const customCssEnabled = ref(true);
+    const customCssError = ref('');
+    const customCssBusy = ref(false);
+    let customCssGeneration = 0;
     const accentMode = ref<AccentMode>('forum');
     const customAccentColor = ref('#3b82f6');
     const wallpaperPath = ref<string>('');
@@ -232,6 +238,89 @@ export const useSettingsStore = defineStore('settings', () => {
                 keyboardEnabled.value = Boolean(value);
                 break;
         }
+    }
+
+    async function importCustomCss(): Promise<boolean> {
+        if (customCssBusy.value) return false;
+        customCssBusy.value = true;
+        customCssError.value = '';
+        let generation: number | undefined;
+        try {
+            const selected = await open({
+                multiple: false,
+                directory: false,
+                title: '导入自定义 CSS',
+                filters: [{ name: 'CSS 样式表', extensions: ['css'] }],
+            });
+            const path = Array.isArray(selected) ? selected[0] : selected;
+            if (!path) return false;
+            if (!path.toLowerCase().endsWith('.css')) {
+                throw new Error('请选择 .css 文件');
+            }
+
+            generation = ++customCssGeneration;
+            const css = await invoke<string>('read_file', { relativePath: path });
+            if (generation !== customCssGeneration) return false;
+            customCssPath.value = path;
+            customCssEnabled.value = true;
+            applyCustomCss(css);
+            return true;
+        } catch (error) {
+            if (generation === undefined || generation === customCssGeneration) {
+                customCssError.value = `导入 CSS 失败：${String(error)}`;
+            }
+            return false;
+        } finally {
+            customCssBusy.value = false;
+        }
+    }
+
+    async function refreshCustomCss(): Promise<boolean> {
+        const path = customCssPath.value;
+        if (!path || customCssBusy.value) return false;
+        customCssBusy.value = true;
+        customCssError.value = '';
+        const generation = ++customCssGeneration;
+        try {
+            const css = await invoke<string>('read_file', { relativePath: path });
+            if (generation !== customCssGeneration || path !== customCssPath.value) return false;
+            if (customCssEnabled.value) applyCustomCss(css);
+            return true;
+        } catch (error) {
+            if (generation === customCssGeneration && path === customCssPath.value) {
+                customCssError.value = `读取 CSS 失败：${String(error)}`;
+            }
+            return false;
+        } finally {
+            customCssBusy.value = false;
+        }
+    }
+
+    async function setCustomCssEnabled(enabled: boolean): Promise<void> {
+        customCssEnabled.value = enabled;
+        if (!enabled) {
+            customCssGeneration++;
+            customCssError.value = '';
+            removeCustomCss();
+            return;
+        }
+        await refreshCustomCss();
+    }
+
+    function removeCustomCssFile(): void {
+        customCssGeneration++;
+        customCssPath.value = '';
+        customCssEnabled.value = true;
+        customCssError.value = '';
+        removeCustomCss();
+    }
+
+    async function initializeCustomCss(): Promise<void> {
+        if (!customCssPath.value || !customCssEnabled.value) {
+            removeCustomCss();
+            return;
+        }
+        await refreshCustomCss();
     }
 
     async function applyWallpaperEffect(effect: WallpaperEffect): Promise<void> {
@@ -415,6 +504,10 @@ export const useSettingsStore = defineStore('settings', () => {
         noImage, mediaBlocks, mediaPolicy, isMediaBlocked, settingsError, wallpaperBusy,
         theme,
         globalFont,
+        customCssPath,
+        customCssEnabled,
+        customCssError,
+        customCssBusy,
         accentMode, customAccentColor,
         // 壁纸设置
         wallpaperPath,
@@ -445,6 +538,11 @@ export const useSettingsStore = defineStore('settings', () => {
         setWallpaperEffect,
         pickWallpaper,
         removeWallpaper,
+        importCustomCss,
+        refreshCustomCss,
+        setCustomCssEnabled,
+        removeCustomCssFile,
+        initializeCustomCss,
         initWallpaper,
         loadWallpaperUrl,
         syncWallpaperAccent,
@@ -464,7 +562,7 @@ export const useSettingsStore = defineStore('settings', () => {
         },
 
         pick: [
-            'showUserId', 'showCollectionRail', 'hoverImagePreview', 'highlightReplyChain', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'accentMode', 'customAccentColor',
+            'showUserId', 'showCollectionRail', 'hoverImagePreview', 'highlightReplyChain', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'customCssPath', 'customCssEnabled', 'accentMode', 'customAccentColor',
             'wallpaperPath', 'wallpaperAccent', 'wallpaperBlur', 'wallpaperEffect', 'wallpaperSolidColor',
             'useProxy', 'proxyUrl', 'enableAutoSign', 'blockList',
             'threadSaveDefaults', 'archiveOnlineFallback',

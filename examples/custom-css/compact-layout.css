@@ -1,0 +1,21 @@
+/* 紧凑布局：减少帖子卡片、列表和媒体之间的空隙。 */
+:root .thread {
+  gap: 6px;
+  padding: 5px 8px;
+}
+
+:root .thread-list {
+  gap: 6px;
+}
+
+:root .thread-preview {
+  gap: 6px;
+}
+
+:root .thread-media {
+  gap: 6px;
+}
+
+:root .thread-info {
+  gap: 4px;
+}
