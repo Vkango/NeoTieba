@@ -120,6 +120,9 @@ const replyEntries = computed<ReplyEntry[]>(() => returnData2.value.flatMap((ite
   }));
 }));
 const selectedReply = ref<ReplyEntry | null>(null);
+const formatReplyTime = (item: ReplyEntry): string => item.create_time
+  ? getTimeInterval(Number(item.create_time) * 1000)
+  : '时间未知';
 const replyGroups = computed<ReplyGroup[]>(() => {
   const groups: ReplyGroup[] = [];
   for (const entry of replyEntries.value) {
@@ -439,7 +442,8 @@ const onScroll = (target: any) => {
 </script>
 
 <template>
-  <Container ref="userPageContainer" class="user-page-container" :tab-key="props.key_" :scroll-key="`user-${props.key_}`" @yscroll="onScroll">
+  <Container ref="userPageContainer" class="user-page-container" :tab-key="props.key_"
+    :scroll-key="`user-${props.key_}`" @yscroll="onScroll">
     <transition name="fade1">
       <div v-if="!isLoading">
         <div class="bar-banner">
@@ -507,14 +511,15 @@ const onScroll = (target: any) => {
                     </div>
                   </header>
                   <div class="reply-group-body">
-                    <div v-for="item in group.replies" :key="item.key" class="group-reply"
-                      :class="{ selected: selectedReply === item }">
+                    <div v-for="(item, replyIndex) in group.replies" :key="item.key" class="group-reply"
+                      :class="{ selected: selectedReply?.key === item.key }">
                       <span class="group-reply-rail" aria-hidden="true"><span class="group-reply-dot"></span></span>
-                      <div class="group-reply-content" role="button" tabindex="0" :aria-pressed="selectedReply === item"
-                        @click="selectReply(item)" @keydown.enter.prevent="selectReply(item)"
-                        @keydown.space.prevent="selectReply(item)">
-                        <time class="group-reply-time">
-                          {{ item.create_time ? getTimeInterval(Number(item.create_time) * 1000) : '时间未知' }}
+                      <div class="group-reply-content" role="button" tabindex="0"
+                        :aria-pressed="selectedReply?.key === item.key" @click="selectReply(item)"
+                        @keydown.enter.prevent="selectReply(item)" @keydown.space.prevent="selectReply(item)">
+                        <time v-if="replyIndex === 0 || formatReplyTime(group.replies[replyIndex - 1]) !== formatReplyTime(item)"
+                          class="group-reply-time">
+                          {{ formatReplyTime(item) }}
                         </time>
                         <UserReplyContentDisplay :content="item.replyContent" :createTime="String(item.create_time)"
                           :showTime="false" />
@@ -723,7 +728,7 @@ hr {
 }
 
 .group-reply:last-child .group-reply-rail::before {
-  bottom: calc(100% - 17px);
+  bottom: -5px;
 }
 
 .group-reply-dot {
@@ -740,6 +745,7 @@ hr {
 }
 
 .group-reply.selected .group-reply-dot {
+  border-color: rgb(var(--primary-color));
   background: rgb(var(--primary-color));
   box-shadow: 0 0 0 3px rgba(var(--primary-color), 0.12);
 }
@@ -754,11 +760,6 @@ hr {
   transition: background-color 150ms ease;
 }
 
-.group-reply-content:hover,
-.group-reply.selected .group-reply-content {
-  border-color: rgba(var(--primary-color), 0.28);
-  background: rgba(var(--primary-color), 0.075);
-}
 
 .group-reply-content:focus-visible {
   outline: 2px solid rgba(var(--primary-color), 0.65);
