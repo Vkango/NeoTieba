@@ -103,11 +103,26 @@ export function processContentElements(
                 content += ele.text || '';
                 break;
             case 1: // link
-                const decodedLink = decodeURIComponent(
-                    (ele.link || '')
-                        .replace('https://tieba.baidu.com/mo/q/checkurl?url=', '')
-                        .replace('http://tieba.baidu.com/mo/q/checkurl?url=', '')
-                ).split('&urlrefer=')[0];
+                const originalLink = ele.link || '';
+                let linkTarget = originalLink;
+                try {
+                    // Tieba wraps external links in different routes. Read the `url`
+                    // parameter instead of depending on a particular wrapper prefix.
+                    const wrappedUrl = new URL(originalLink).searchParams.get('url');
+                    if (wrappedUrl !== null) linkTarget = wrappedUrl;
+                } catch {
+                    // Keep malformed or non-absolute links as-is; they can still be
+                    // useful as ordinary hrefs below.
+                }
+                let decodedLink = linkTarget;
+                try {
+                    // Some Tieba responses encode the target URL more than once.
+                    decodedLink = decodeURIComponent(linkTarget);
+                } catch {
+                    // URLSearchParams has already decoded one layer; preserve it if
+                    // the remaining percent escapes are malformed.
+                }
+                decodedLink = decodedLink.split('&urlrefer=')[0];
                 content += `<a href="${decodedLink}" target="_blank" rel="noopener noreferrer">${ele.text}</a>`;
                 break;
             case 2: // emoticon
