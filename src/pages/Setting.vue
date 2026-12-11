@@ -367,7 +367,7 @@ const updateSetting = (id: string, value: string | boolean | number): void => {
   }
   if (id === 'archive_online_fallback') { settingsStore.archiveOnlineFallback = Boolean(value); return; }
   if (id === 'keyboard_enabled') { settingsStore.updateDisplaySetting(id, value); return; }
-  if (['show_user_id', 'show_collection_rail', 'hover_image_preview', 'reply_context_preview', 'highlight_reply_chain', 'image_grid', 'only_author', 'no_image', 'theme', 'global_font', 'accent_mode', 'custom_accent_color', 'wallpaper_path', 'wallpaper_accent', 'wallpaper_effect', 'wallpaper_solid_color'].includes(id)) {
+  if (['show_user_id', 'show_collection_rail', 'hover_image_preview', 'reply_context_preview', 'highlight_reply_chain', 'image_grid', 'only_author', 'no_image', 'theme', 'global_font', 'accent_mode', 'custom_accent_color', 'wallpaper_path', 'wallpaper_accent', 'wallpaper_blur', 'wallpaper_effect', 'wallpaper_solid_color'].includes(id)) {
     settingsStore.updateDisplaySetting(id, value);
     return;
   }
