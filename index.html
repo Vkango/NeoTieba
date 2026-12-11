@@ -1,12 +1,165 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-starting">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/vite.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NeoTieba</title>
+  <script>
+    // Resolve the persisted app theme before first paint to avoid a splash color flash.
+    (() => {
+      let mode = 'auto';
+      try {
+        const valid = value => value === 'light' || value === 'dark' || value === 'auto';
+        const direct = localStorage.getItem('neotieba-theme');
+        if (valid(direct)) mode = direct;
+        else {
+          const saved = localStorage.getItem('settings');
+          if (saved) {
+            const state = JSON.parse(saved);
+            const stored = state?.theme ?? state?.settings?.theme;
+            if (valid(stored)) mode = stored;
+          }
+        }
+      } catch { /* Fall back to the operating system when saved settings are unavailable. */ }
+
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const update = () => {
+        const dark = mode === 'dark' || (mode === 'auto' && media.matches);
+        document.documentElement.classList.toggle('startup-theme-dark', dark);
+        document.documentElement.classList.toggle('startup-theme-light', !dark);
+      };
+      update();
+      if (mode === 'auto') media.addEventListener('change', update);
+    })();
+  </script>
   <style>
+    /* Keep the native window useful while the WebView and app initialize. */
+    #startup-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      --startup-background: #f2f5f5;
+      --startup-foreground: #263231;
+      --startup-muted: rgba(38, 50, 49, .58);
+      --startup-track: rgba(38, 50, 49, .12);
+      --startup-accent: #53616e;
+      --startup-logo-filter: brightness(0) opacity(.68);
+      color: var(--startup-foreground);
+      background: var(--startup-background);
+      opacity: 1;
+      transition: opacity 480ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    html.startup-theme-dark #startup-screen {
+      --startup-background: #171c20;
+      --startup-foreground: #f4f7f7;
+      --startup-muted: rgba(228, 237, 236, .52);
+      --startup-track: rgba(255, 255, 255, .1);
+      --startup-accent: #aab5c1;
+      --startup-logo-filter: grayscale(1) brightness(0) invert(.72);
+    }
+
+    html.startup-theme-light #startup-screen .startup-caption { color: var(--startup-muted); }
+    html.startup-theme-dark #startup-screen .startup-caption { color: var(--startup-muted); }
+    #startup-screen .startup-logo { filter: var(--startup-logo-filter); }
+
+    #startup-screen.is-leaving {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .startup-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 50px;
+      transform: translateY(-14px);
+      animation: startup-arrive 720ms cubic-bezier(.16, 1, .3, 1) both;
+    }
+
+    .startup-logo {
+      width: 80%;
+      aspect-ratio: 1;
+      animation: startup-logo-pop 780ms cubic-bezier(.18, 1.42, .38, 1) both;
+    }
+
+    .startup-progress {
+      width: 86px;
+      height: 2px;
+      margin-top: 13px;
+      overflow: hidden;
+      border-radius: 2px;
+      background: var(--startup-track);
+    }
+
+    .startup-progress::after {
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--startup-accent);
+      content: "";
+      animation: startup-progress 1.4s ease-in-out infinite;
+    }
+
+    @keyframes startup-arrive {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(-14px);
+      }
+    }
+
+    @keyframes startup-logo-pop {
+      from {
+        opacity: 0;
+        transform: scale(.56);
+      }
+
+      68% {
+        opacity: 1;
+        transform: scale(1.09);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes startup-progress {
+      from {
+        transform: translateX(-110%);
+      }
+
+      to {
+        transform: translateX(250%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .startup-content,
+      .startup-logo,
+      .startup-progress::after {
+        animation-duration: 1ms;
+        animation-iteration-count: 1;
+      }
+
+      #startup-screen {
+        transition-duration: 1ms;
+      }
+    }
+
     /* 原生样式标题栏：最小化/最大化/关闭按钮由 tauri-plugin-decorum 注入，
        头像与标签按钮由 TitleBar.vue 挂载。
        宽度取 global.css 的 --titlebar-reserve，与最后一个分屏标签条的右侧留白对齐，
@@ -22,6 +175,20 @@
       align-items: stretch;
       background: transparent;
       color: rgba(var(--text-color), 0.9);
+    }
+
+    /* Keep native window controls and drag hit areas available above the
+       splash, while the app-owned avatar and tab-list buttons stay covered. */
+    html.is-starting #decorum-titlebar {
+      z-index: 2100;
+    }
+
+    html.is-starting #titlebar-mount {
+      visibility: hidden;
+    }
+
+    html.is-starting #macos-drag-region {
+      z-index: 2101;
     }
 
     /* 剩余可伸缩拖动区域（位于标签条与头像之间） */
@@ -122,6 +289,12 @@
     <div id="titlebar-drag-flex" data-tauri-drag-region aria-label="拖动窗口"></div>
     <div id="titlebar-drag-fixed" data-tauri-drag-region aria-label="拖动窗口"></div>
     <div id="titlebar-mount"></div>
+  </div>
+  <div id="startup-screen" aria-label="NeoTieba 正在启动" role="status">
+    <div class="startup-content">
+      <img class="startup-logo" src="/assets/app-icon.svg" alt="" />
+      <div class="startup-progress" aria-hidden="true"></div>
+    </div>
   </div>
   <div id="app"></div>
 

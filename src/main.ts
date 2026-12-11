@@ -84,14 +84,66 @@ app.config.globalProperties.$pluginManager = pluginManager;
 // next task after all DOMContentLoaded listeners have run, so the initial
 // render (including the titlebar Teleport) reliably triggers that observer.
 function scheduleMount(): void {
+    // The splash is in index.html, so it is visible before Vue and the wallpaper load.
+    const splash = document.getElementById('startup-screen');
+    const maxSplashWait = new Promise<void>((resolve) => window.setTimeout(resolve, 15_000));
+    let splashDismissed = false;
+    const removeSplash = () => {
+        document.documentElement.classList.remove('is-starting');
+        splash?.remove();
+    };
+    const dismissSplash = () => {
+        if (splashDismissed || !splash?.isConnected) return;
+        splashDismissed = true;
+        splash.classList.add('is-leaving');
+        splash.addEventListener('transitionend', removeSplash, { once: true });
+        window.setTimeout(removeSplash, 700);
+    };
     setTimeout(() => {
+        // Trigger decorum's DOM observer now so native window controls appear
+        // above the splash even though Vue stays unmounted during the intro.
+        const titlebar = document.getElementById('decorum-titlebar');
+        if (titlebar) {
+            const trigger = document.createElement('span');
+            trigger.hidden = true;
+            titlebar.append(trigger);
+            trigger.remove();
+        }
         void (async () => {
+            const introAnimations = [
+                ...(splash?.querySelector('.startup-content')?.getAnimations() ?? []),
+                ...(splash?.querySelector('.startup-logo')?.getAnimations() ?? []),
+            ];
+            await Promise.all(introAnimations.map((animation) => animation.finished.catch(() => undefined)));
+
+            const settings = useSettingsStore();
+            // Begin Vue, CSS, and wallpaper loading only after the logo arrives.
+            app.mount("#app");
             try {
-                await useSettingsStore().initializeCustomCss();
+                await Promise.all([
+                    settings.initializeCustomCss().catch((error) => console.error('Failed to load custom CSS:', error)),
+                    settings.loadWallpaperUrl().catch((error) => console.error('Failed to load wallpaper:', error)),
+                ]);
             } catch (error) {
-                console.error('Failed to load custom CSS:', error);
+                console.error('Failed to prepare app settings:', error);
             } finally {
-                app.mount("#app");
+                // Wait for Vue's initial paint, then inspect the actual rendered
+                // wallpaper image. CSS backgrounds do not expose load events.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    void Promise.race([
+                        (async () => {
+                            const container = document.getElementById('container');
+                            const background = container && getComputedStyle(container).backgroundImage;
+                            const match = background?.match(/^url\(["']?(.*?)["']?\)$/);
+                            if (match) {
+                                const image = new Image();
+                                image.src = match[1];
+                                try { await image.decode(); } catch { /* Broken or unsupported wallpaper: show the app anyway. */ }
+                            }
+                        })(),
+                        maxSplashWait,
+                    ]).finally(dismissSplash);
+                }));
             }
         })();
     }, 0);

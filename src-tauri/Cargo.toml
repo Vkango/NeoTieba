@@ -49,3 +49,9 @@ font-kit = "0.14"
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev]
+debug = "line-tables-only"

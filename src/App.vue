@@ -884,8 +884,6 @@ onMounted(async (): Promise<void> => {
   await flushQueuedNotifications();
   void settingsStore.setWallpaperEffect(settingsStore.wallpaperEffect);
   settingsStore.applyTheme(settingsStore.theme);
-  settingsStore.initWallpaper();
-
   clipboardService.addHandler(async (url: string): Promise<void> => {
     try {
       if (processedUrls.value.find((u: string) => u === url)) return;
