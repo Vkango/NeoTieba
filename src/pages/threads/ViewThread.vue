@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, onMounted, onBeforeUnmount, onActivated, watch, inject, provide, defineAsyncComponent, type Ref } from 'vue';
 import { useApiStore, useSettingsStore, useUserStore } from '@/stores';
+import { useTabStore } from '@/stores/tabs';
 import Container from '@/components/common/Container.vue';
 import { getCurrentUser } from '@/services/user-manage';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -354,6 +355,7 @@ async function toggleGalleryAuthor() {
 
 const userStore = useUserStore();
 const settings = useSettingsStore();
+const tabStore = useTabStore();
 const onlyThreadAuthor = ref(settings.onlyAuthor);
 watch(() => settings.isMediaBlocked('images'), blocked => { if (blocked) galleryOpen.value = false; });
 const threadAuthorId = ref<string>('');
@@ -639,6 +641,8 @@ function updateReadingPosition() {
     postElements.get(String(visibleThreadList.value[index].id))?.getBoundingClientRect().bottom ?? Infinity, anchor);
   if (index >= 0) {
     activePostId.value = String(visibleThreadList.value[index].id);
+    const floor = Number(visibleThreadList.value[index].floor ?? 0);
+    if (floor > 0) tabStore.updateTabReadingFloor(props.key_, floor);
     const element = postElements.get(activePostId.value);
     const next = postElements.get(String(visibleThreadList.value[index + 1]?.id));
     if (element) {

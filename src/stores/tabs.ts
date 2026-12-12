@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { ref, computed, markRaw } from 'vue';
+import { ref, computed, markRaw, type Component } from 'vue';
 import type { SplitDropZone, SplitGroup, TabItem } from '@/types/common';
+import type { PersistedTabSession, RestorableComponentName } from '@/utils/session-restore';
 
 let tabIdCounter = 0;
 let groupIdCounter = 0;
@@ -439,6 +440,122 @@ export const useTabStore = defineStore('tabs', () => {
     }
   }
 
+  function updateTabReadingFloor(key: string | number, floor: number): void {
+    if (!Number.isFinite(floor) || floor <= 0) return;
+    const normalized = Math.floor(floor);
+    const tab = tabs.value.find(t => t.key === String(key));
+    if (tab && tab.readingFloor !== normalized) {
+      tab.readingFloor = normalized;
+    }
+  }
+
+  function restoreSession(
+    session: PersistedTabSession,
+    resolveComponent: (name: RestorableComponentName) => Component | null,
+    backgroundTab?: Partial<TabItem> & { key: string },
+  ): boolean {
+    const resolvedTabs: TabItem[] = [];
+    for (const entry of session.tabs) {
+      const component = resolveComponent(entry.componentName);
+      if (!component) continue;
+      const id = ++tabIdCounter;
+      const initialFloor = typeof entry.props.initialFloor === 'number' && entry.props.initialFloor > 0
+        ? Math.floor(entry.props.initialFloor)
+        : undefined;
+      resolvedTabs.push({
+        id,
+        key: entry.key,
+        renderKey: entry.key,
+        selected: false,
+        icon: entry.icon,
+        title: entry.title,
+        component: markRaw(component),
+        props: { ...entry.props },
+        icon_invert: entry.icon_invert,
+        show: true,
+        closable: true,
+        position: 0,
+        desc: entry.title,
+        content: '',
+        isClosing: false,
+        origin: ({ icon: entry.icon, title: entry.title } as unknown) as TabItem,
+        if: true,
+        groupId: entry.groupId,
+        ...(entry.authorIcon ? { authorIcon: entry.authorIcon } : {}),
+        ...(initialFloor ? { readingFloor: initialFloor } : {}),
+      });
+    }
+
+    if (resolvedTabs.length === 0) return false;
+
+    const occupiedGroupIds = new Set(resolvedTabs.map(t => t.groupId));
+    const restoredGroups = session.groups
+      .filter(g => occupiedGroupIds.has(g.id))
+      .map(g => ({ ...g }));
+    if (restoredGroups.length === 0) return false;
+    if (restoredGroups.every(g => g.hidden)) {
+      delete restoredGroups[0].hidden;
+    }
+
+    for (const g of restoredGroups) {
+      const match = /^group-(\d+)$/.exec(g.id);
+      if (match) {
+        groupIdCounter = Math.max(groupIdCounter, Number(match[1]));
+      }
+      const members = resolvedTabs.filter(t => t.groupId === g.id);
+      if (!g.activeKey || !members.some(t => t.key === g.activeKey)) {
+        g.activeKey = members[0]?.key ?? null;
+      }
+    }
+
+    const restoredMainGroupId = restoredGroups.some(g => g.id === session.mainGroupId)
+      ? session.mainGroupId
+      : restoredGroups[0].id;
+
+    if (backgroundTab) {
+      const bgId = ++tabIdCounter;
+      resolvedTabs.push({
+        id: bgId,
+        key: backgroundTab.key,
+        renderKey: backgroundTab.key,
+        selected: false,
+        icon: backgroundTab.icon || '',
+        title: backgroundTab.title || '',
+        component: backgroundTab.component ? markRaw(backgroundTab.component) : null,
+        props: backgroundTab.props || {},
+        icon_invert: backgroundTab.icon_invert ?? false,
+        show: backgroundTab.show ?? false,
+        closable: backgroundTab.closable ?? false,
+        position: resolvedTabs.length,
+        desc: backgroundTab.title || '',
+        content: '',
+        isClosing: false,
+        origin: backgroundTab.origin,
+        if: true,
+        groupId: restoredMainGroupId,
+      } as TabItem);
+    }
+
+    resolvedTabs.forEach((t, idx) => {
+      t.position = idx;
+    });
+
+    groups.value = restoredGroups;
+    mainGroupId.value = restoredMainGroupId;
+    groupWidths.value = session.groupWidths.length === restoredGroups.length
+      ? [...session.groupWidths]
+      : [];
+    splitOpenMode.value = session.splitOpenMode;
+    tabs.value = resolvedTabs;
+
+    const firstVisibleGroup = restoredGroups.find(g => !g.hidden) ?? restoredGroups[0];
+    const targetKey = session.activeKey && resolvedTabs.some(t => t.key === session.activeKey && t.show !== false)
+      ? session.activeKey
+      : (firstVisibleGroup.activeKey ?? resolvedTabs[0].key);
+    switchTab(targetKey);
+    return true;
+  }
+
   function refreshTab(key: string | number) {
     const tab = tabs.value.find(t => t.key === key);
     if (tab) {
@@ -582,6 +699,8 @@ export const useTabStore = defineStore('tabs', () => {
     switchTab,
     removeTab,
     updateTabMeta,
+    updateTabReadingFloor,
+    restoreSession,
     refreshTab,
     getTab,
     setTab,

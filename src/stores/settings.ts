@@ -131,6 +131,8 @@ export const useSettingsStore = defineStore('settings', () => {
     const showUserId = ref(false);
     /** 是否在左侧导航中展示集锦预览（关闭后仍可拖拽标签到左侧加入集锦） */
     const showCollectionRail = ref(true);
+    /** 下次启动时自动还原上次关闭前的标签页与分屏状态 */
+    const restoreSessionOnStartup = ref(false);
     /** 悬停帖子图片时在右侧空白处浮动展示大图（实验功能） */
     const hoverImagePreview = ref(true);
     /** 悬停楼中楼回复时高亮其叙事线（回复的上文），其余回复压暗 */
@@ -181,6 +183,9 @@ export const useSettingsStore = defineStore('settings', () => {
         switch (key) {
             case 'show_user_id':
                 showUserId.value = value;
+                break;
+            case 'restore_session_on_startup':
+                restoreSessionOnStartup.value = Boolean(value);
                 break;
             case 'show_collection_rail':
                 showCollectionRail.value = Boolean(value);
@@ -502,6 +507,7 @@ export const useSettingsStore = defineStore('settings', () => {
         // 显示设置
         showUserId,
         showCollectionRail,
+        restoreSessionOnStartup,
         hoverImagePreview,
         highlightReplyChain,
         replyContextPreview,
@@ -568,7 +574,7 @@ export const useSettingsStore = defineStore('settings', () => {
         },
 
         pick: [
-            'showUserId', 'showCollectionRail', 'hoverImagePreview', 'highlightReplyChain', 'replyContextPreview', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'customCssPath', 'customCssEnabled', 'accentMode', 'customAccentColor',
+            'showUserId', 'showCollectionRail', 'restoreSessionOnStartup', 'hoverImagePreview', 'highlightReplyChain', 'replyContextPreview', 'imageGrid', 'onlyAuthor', 'noImage', 'mediaBlocks', 'theme', 'globalFont', 'customCssPath', 'customCssEnabled', 'accentMode', 'customAccentColor',
             'wallpaperPath', 'wallpaperAccent', 'wallpaperBlur', 'wallpaperEffect', 'wallpaperSolidColor',
             'useProxy', 'proxyUrl', 'enableAutoSign', 'blockList',
             'threadSaveDefaults', 'archiveOnlineFallback',

@@ -165,6 +165,7 @@ const contentDisplaySettings: ComputedRef<SettingItem[]> = computed(() => [
 ]);
 
 const interactionSettings: ComputedRef<SettingItem[]> = computed(() => [
+  { id: 'restore_session_on_startup', icon: 'restore', title: '启动时还原上次的标签与分屏', type: 'toggle', desc: '下次打开应用时自动恢复上次关闭前的标签页、分屏布局及帖子阅读楼层', value: settingsStore.restoreSessionOnStartup },
   { id: 'show_collection_rail', icon: 'collections_bookmark', title: '在导航中展示集锦预览', type: 'toggle', desc: '关闭后隐藏左侧头像栏，但仍可将标签拖入左侧区域加入集锦', value: settingsStore.showCollectionRail },
   { id: 'hover_image_preview', icon: 'zoom_in', title: '悬停快速预览图片', type: 'toggle', desc: '鼠标在帖子图片上短暂停留时，在空间更充足的一侧浮动展示大图；两侧空间都不足时自动关闭，点击仍进入完整查看器', value: settingsStore.hoverImagePreview },
   { id: 'reply_context_preview', icon: 'preview', title: '帖子上下文预览', type: 'toggle', desc: '在用户回复页和“我的”消息页右侧预览原帖与选中消息；关闭时点击条目直接打开完整帖子', value: settingsStore.replyContextPreview },
@@ -172,18 +173,18 @@ const interactionSettings: ComputedRef<SettingItem[]> = computed(() => [
 ]);
 
 const themeSettings: ComputedRef<SettingItem[]> = computed(() => [{
-    id: 'theme',
-    icon: 'palette',
-    title: '主题',
-    type: 'select',
-    desc: '选择应用的显示风格',
-    value: settingsStore.theme,
-    options: [
-      { label: '跟随系统', value: 'auto' },
-      { label: '浅色', value: 'light' },
-      { label: '深色', value: 'dark' },
-    ],
-  }]);
+  id: 'theme',
+  icon: 'palette',
+  title: '主题',
+  type: 'select',
+  desc: '选择应用的显示风格',
+  value: settingsStore.theme,
+  options: [
+    { label: '跟随系统', value: 'auto' },
+    { label: '浅色', value: 'light' },
+    { label: '深色', value: 'dark' },
+  ],
+}]);
 
 const accentSettings: ComputedRef<SettingItem[]> = computed(() => [
   {
@@ -198,14 +199,14 @@ const accentSettings: ComputedRef<SettingItem[]> = computed(() => [
 ]);
 
 const globalFontSetting: ComputedRef<SettingItem> = computed(() => ({
-    id: 'global_font',
-    icon: 'text_fields',
-    title: '全局字体',
-    type: 'select',
-    desc: '选择应用界面使用的字体',
-    value: settingsStore.globalFont,
-    options: systemFonts.value,
-  }));
+  id: 'global_font',
+  icon: 'text_fields',
+  title: '全局字体',
+  type: 'select',
+  desc: '选择应用界面使用的字体',
+  value: settingsStore.globalFont,
+  options: systemFonts.value,
+}));
 
 const customCssSettings: ComputedRef<SettingItem[]> = computed(() => [
   {
@@ -367,7 +368,7 @@ const updateSetting = (id: string, value: string | boolean | number): void => {
   }
   if (id === 'archive_online_fallback') { settingsStore.archiveOnlineFallback = Boolean(value); return; }
   if (id === 'keyboard_enabled') { settingsStore.updateDisplaySetting(id, value); return; }
-  if (['show_user_id', 'show_collection_rail', 'hover_image_preview', 'reply_context_preview', 'highlight_reply_chain', 'image_grid', 'only_author', 'no_image', 'theme', 'global_font', 'accent_mode', 'custom_accent_color', 'wallpaper_path', 'wallpaper_accent', 'wallpaper_blur', 'wallpaper_effect', 'wallpaper_solid_color'].includes(id)) {
+  if (['show_user_id', 'show_collection_rail', 'restore_session_on_startup', 'hover_image_preview', 'reply_context_preview', 'highlight_reply_chain', 'image_grid', 'only_author', 'no_image', 'theme', 'global_font', 'accent_mode', 'custom_accent_color', 'wallpaper_path', 'wallpaper_accent', 'wallpaper_blur', 'wallpaper_effect', 'wallpaper_solid_color'].includes(id)) {
     settingsStore.updateDisplaySetting(id, value);
     return;
   }
@@ -476,7 +477,8 @@ const onScroll = (_target: HTMLElement): void => {
 
       <!-- 窄内容区二级页顶栏 -->
       <div v-if="subOpen" class="sub-head">
-        <RippleButton class="sub-back" title="返回" @click="displayDetailOpen ? currentDisplaySubPage = null : narrowOpen = false">
+        <RippleButton class="sub-back" title="返回"
+          @click="displayDetailOpen ? currentDisplaySubPage = null : narrowOpen = false">
           <span class="material-symbols-outlined">arrow_back</span>
         </RippleButton>
         <span class="sub-title">{{ displayDetailOpen ? currentDisplaySubPageTitle : currentTitle }}</span>
@@ -537,7 +539,7 @@ const onScroll = (_target: HTMLElement): void => {
           <!-- 内容显示 -->
           <div v-if="currentPage === 0 && currentDisplaySubPage === null" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
-              <div style="font-size: 25px; font-weight: bold;">显示</div>
+              <div style="font-size: 22px; font-weight: bold;">显示</div>
             </div>
             <div class="setting-section display-subnav">
               <Item v-for="item in displaySubPages" :key="item.id" :icon="item.icon" :title="item.title"
@@ -551,7 +553,7 @@ const onScroll = (_target: HTMLElement): void => {
               <RippleButton v-if="!subOpen" class="sub-back" title="返回显示设置" @click="currentDisplaySubPage = null">
                 <span class="material-symbols-outlined">arrow_back</span>
               </RippleButton>
-              <div style="font-size: 25px; font-weight: bold;">{{ currentDisplaySubPageTitle }}</div>
+              <div style="font-size: 22px; font-weight: bold;">{{ currentDisplaySubPageTitle }}</div>
             </div>
             <div v-if="currentDisplaySubPage === 'content-display'" class="setting-section">
               <template v-for="setting in contentDisplaySettings" :key="setting.id">
@@ -564,8 +566,8 @@ const onScroll = (_target: HTMLElement): void => {
                   :step="'step' in setting ? setting.step : undefined"
                   :expandable="setting.id === 'no_image' && settingsStore.noImage" :expanded="expandedGroups.media"
                   @click="setting.id === 'no_image' ? toggleGroup('media') : handleSettingAction(setting)" />
-                <div v-if="setting.id === 'no_image' && settingsStore.noImage && expandedGroups.media" class="media-setting-group"
-                  aria-label="无图模式禁用选项">
+                <div v-if="setting.id === 'no_image' && settingsStore.noImage && expandedGroups.media"
+                  class="media-setting-group" aria-label="无图模式禁用选项">
                   <Item v-for="mediaSetting in mediaSettings" :key="mediaSetting.id" :title="mediaSetting.title"
                     :desc="mediaSetting.desc" :icon="mediaSetting.icon" :type="mediaSetting.type"
                     :value="'value' in mediaSetting ? mediaSetting.value : undefined"
@@ -578,52 +580,60 @@ const onScroll = (_target: HTMLElement): void => {
                 <div class="setting-group-label">颜色与主题</div>
                 <Item v-for="setting in themeSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
                   :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
-                  :options="'options' in setting ? setting.options : []" @update:value="updateSetting(setting.id, $event)" />
+                  :options="'options' in setting ? setting.options : []"
+                  @update:value="updateSetting(setting.id, $event)" />
                 <Item :title="accentSettings[0].title" :desc="accentSettings[0].desc" :icon="accentSettings[0].icon"
-                  :type="accentSettings[0].type" :value="'value' in accentSettings[0] ? accentSettings[0].value : undefined"
+                  :type="accentSettings[0].type"
+                  :value="'value' in accentSettings[0] ? accentSettings[0].value : undefined"
                   :options="'options' in accentSettings[0] ? accentSettings[0].options : []"
-                  :expandable="settingsStore.accentMode === 'custom'" :expanded="expandedGroups.accent" @click="toggleGroup('accent')"
-                  @update:value="updateSetting(accentSettings[0].id, $event)" />
+                  :expandable="settingsStore.accentMode === 'custom'" :expanded="expandedGroups.accent"
+                  @click="toggleGroup('accent')" @update:value="updateSetting(accentSettings[0].id, $event)" />
                 <div v-if="settingsStore.accentMode === 'custom' && expandedGroups.accent" class="media-setting-group">
-                  <Item v-for="setting in accentSettings.slice(1)" :key="setting.id" :title="setting.title" :desc="setting.desc"
-                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                  <Item v-for="setting in accentSettings.slice(1)" :key="setting.id" :title="setting.title"
+                    :desc="setting.desc" :icon="setting.icon" :type="setting.type"
+                    :value="'value' in setting ? setting.value : undefined"
                     @update:value="updateSetting(setting.id, $event)" />
                 </div>
               </div>
 
               <div class="setting-group">
                 <div class="setting-group-label">背景</div>
-                <Item :title="backgroundSettings[0].title" :desc="backgroundSettings[0].desc" :icon="backgroundSettings[0].icon"
-                  :type="backgroundSettings[0].type" :value="'value' in backgroundSettings[0] ? backgroundSettings[0].value : undefined"
+                <Item :title="backgroundSettings[0].title" :desc="backgroundSettings[0].desc"
+                  :icon="backgroundSettings[0].icon" :type="backgroundSettings[0].type"
+                  :value="'value' in backgroundSettings[0] ? backgroundSettings[0].value : undefined"
                   :min="'min' in backgroundSettings[0] ? backgroundSettings[0].min : undefined"
                   :max="'max' in backgroundSettings[0] ? backgroundSettings[0].max : undefined"
                   :step="'step' in backgroundSettings[0] ? backgroundSettings[0].step : undefined"
                   @update:value="updateSetting(backgroundSettings[0].id, $event)" />
-                <Item :title="backgroundSettings[1].title" :desc="backgroundSettings[1].desc" :icon="backgroundSettings[1].icon"
-                  :type="backgroundSettings[1].type" :value="'value' in backgroundSettings[1] ? backgroundSettings[1].value : undefined"
+                <Item :title="backgroundSettings[1].title" :desc="backgroundSettings[1].desc"
+                  :icon="backgroundSettings[1].icon" :type="backgroundSettings[1].type"
+                  :value="'value' in backgroundSettings[1] ? backgroundSettings[1].value : undefined"
                   :options="'options' in backgroundSettings[1] ? backgroundSettings[1].options : []"
-                  :expandable="backgroundDependentSettings.length > 0" :expanded="expandedGroups.wallpaper" @click="toggleGroup('wallpaper')"
-                  @update:value="updateSetting(backgroundSettings[1].id, $event)" />
+                  :expandable="backgroundDependentSettings.length > 0" :expanded="expandedGroups.wallpaper"
+                  @click="toggleGroup('wallpaper')" @update:value="updateSetting(backgroundSettings[1].id, $event)" />
                 <div v-if="expandedGroups.wallpaper && backgroundDependentSettings.length" class="media-setting-group">
-                  <Item v-for="setting in backgroundDependentSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
-                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                  <Item v-for="setting in backgroundDependentSettings" :key="setting.id" :title="setting.title"
+                    :desc="setting.desc" :icon="setting.icon" :type="setting.type"
+                    :value="'value' in setting ? setting.value : undefined"
                     :min="'min' in setting ? setting.min : undefined" :max="'max' in setting ? setting.max : undefined"
-                    :step="'step' in setting ? setting.step : undefined" @update:value="updateSetting(setting.id, $event)"
-                    @click="handleSettingAction(setting)" />
+                    :step="'step' in setting ? setting.step : undefined"
+                    @update:value="updateSetting(setting.id, $event)" @click="handleSettingAction(setting)" />
                 </div>
               </div>
 
               <div class="setting-group">
                 <div class="setting-group-label">全局字体、自定义 CSS</div>
                 <Item :title="globalFontSetting.title" :desc="globalFontSetting.desc" :icon="globalFontSetting.icon"
-                  :type="globalFontSetting.type" :value="'value' in globalFontSetting ? globalFontSetting.value : undefined"
+                  :type="globalFontSetting.type"
+                  :value="'value' in globalFontSetting ? globalFontSetting.value : undefined"
                   :options="'options' in globalFontSetting ? globalFontSetting.options : []"
                   @update:value="updateSetting(globalFontSetting.id, $event)" />
                 <Item icon="code" title="自定义 CSS" :desc="customCssDescription" :expandable="true"
                   :expanded="expandedGroups.customCss" @click="toggleGroup('customCss')" />
                 <div v-if="expandedGroups.customCss" class="media-setting-group">
-                  <Item v-for="setting in customCssSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
-                    :icon="setting.icon" :type="setting.type" :value="'value' in setting ? setting.value : undefined"
+                  <Item v-for="setting in customCssSettings" :key="setting.id" :title="setting.title"
+                    :desc="setting.desc" :icon="setting.icon" :type="setting.type"
+                    :value="'value' in setting ? setting.value : undefined"
                     @update:value="updateSetting(setting.id, $event)" @click="handleSettingAction(setting)" />
                 </div>
               </div>
@@ -639,7 +649,7 @@ const onScroll = (_target: HTMLElement): void => {
           <!-- 网络设置 -->
           <div v-if="currentPage === 1" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
-              <div style="font-size: 25px; font-weight: bold;">网络</div>
+              <div style="font-size: 22px; font-weight: bold;">网络</div>
             </div>
             <div class="setting-section">
               <Item v-for="setting in networkSettings" :key="setting.id" :title="setting.title" :desc="setting.desc"
@@ -653,7 +663,7 @@ const onScroll = (_target: HTMLElement): void => {
           <!-- 保存设置 -->
           <div v-if="currentPage === 8" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
-              <div style="font-size: 25px; font-weight: bold;">保存</div>
+              <div style="font-size: 22px; font-weight: bold;">保存</div>
             </div>
             <div class="setting-section">
               <div class="setting-group">
@@ -676,7 +686,7 @@ const onScroll = (_target: HTMLElement): void => {
           <!-- 快捷键设置 -->
           <div v-if="currentPage === 9" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
-              <div style="font-size: 25px; font-weight: bold;">快捷键</div>
+              <div style="font-size: 22px; font-weight: bold;">快捷键</div>
             </div>
             <div class="setting-section">
               <Item icon="keyboard" title="启用键盘控制" type="toggle" desc="关闭后所有快捷键失效；按 ? 可随时查看当前键位"
@@ -688,7 +698,7 @@ const onScroll = (_target: HTMLElement): void => {
           <!-- 关于 -->
           <div v-if="currentPage === 2" class="settings-content">
             <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 15px;">
-              <div style="font-size: 25px; font-weight: bold;">关于</div>
+              <div style="font-size: 22px; font-weight: bold;">关于</div>
               <div
                 style=" display: flex; align-items: center; gap: 10px; background-color: rgba(255,193, 49, 0.15); padding-right: 10px; border-radius: 5px; margin-left: auto;">
                 <span

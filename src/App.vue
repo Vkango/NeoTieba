@@ -16,6 +16,16 @@ import Tip from '@/components/notification/Tip.vue';
 import ErrorReportCard from '@/components/notification/ErrorReport.vue';
 import Debug from './pages/Debug.vue';
 import Home from './pages/Home.vue';
+import SearchInBar from './pages/search/SearchInBar.vue';
+import Favourite from './pages/user/Favourite.vue';
+import History from './pages/user/History.vue';
+import LocalThreads from './pages/user/LocalThreads.vue';
+import {
+  clearTabSession,
+  loadTabSession,
+  saveTabSession,
+  type RestorableComponentName,
+} from '@/utils/session-restore';
 import { clipboardService } from '@/services/clipboard-service';
 import { URLParser } from '@/services/url-parser';
 import { useApiStore, useHistoryStore, useSettingsStore } from '@/stores';
@@ -874,7 +884,77 @@ const handleOpenSearchInBar = (data: OpenSearchInBarPayload): void => {
   openSearchInBar(data);
 };
 
+const RESTORABLE_COMPONENT_MAP: Record<RestorableComponentName, Component> = {
+  Search,
+  Home,
+  FollowBar,
+  My,
+  Setting,
+  Debug,
+  ViewThread,
+  ViewBarThreads,
+  User,
+  SearchInBar,
+  Favourite,
+  History,
+  LocalThreads,
+};
+
+const sessionReady = ref(false);
+let sessionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flushSessionSave(): void {
+  if (sessionSaveTimer !== null) {
+    clearTimeout(sessionSaveTimer);
+    sessionSaveTimer = null;
+  }
+  if (!sessionReady.value || !settingsStore.restoreSessionOnStartup) return;
+  saveTabSession({
+    tabs: tabStore.tabs,
+    groups: tabStore.groups,
+    mainGroupId: tabStore.mainGroupId,
+    groupWidths: tabStore.groupWidths,
+    splitOpenMode: tabStore.splitOpenMode,
+    activeKey: tabStore.activeKey,
+  });
+}
+
+function scheduleSessionSave(): void {
+  if (!sessionReady.value || !settingsStore.restoreSessionOnStartup) return;
+  if (sessionSaveTimer !== null) clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = setTimeout(() => {
+    sessionSaveTimer = null;
+    flushSessionSave();
+  }, 400);
+}
+
+watch(
+  () => settingsStore.restoreSessionOnStartup,
+  (enabled) => {
+    if (!sessionReady.value) return;
+    if (enabled) flushSessionSave();
+    else clearTabSession();
+  }
+);
+
+watch(
+  () => [
+    tabStore.activeKey,
+    tabStore.mainGroupId,
+    tabStore.splitOpenMode,
+    tabStore.groupWidths.join(','),
+    tabStore.groups.map(g => `${g.id}:${g.activeKey ?? ''}:${g.hidden ? 1 : 0}`).join('|'),
+    tabStore.tabs.map(t => `${t.key}:${t.groupId}:${t.position}:${t.title}:${t.icon}:${t.readingFloor ?? ''}`).join('|'),
+  ],
+  () => {
+    scheduleSessionSave();
+  }
+);
+
 onBeforeUnmount(() => {
+  flushSessionSave();
+  window.removeEventListener('beforeunload', flushSessionSave);
+  window.removeEventListener('pagehide', flushSessionSave);
   endPaneResize();
 });
 
@@ -943,7 +1023,7 @@ onMounted(async (): Promise<void> => {
   });
 
   const key = generateUniqueId('Welcome');
-  tabStore.addTab({
+  const welcomeTabConfig = {
     key: String(key),
     icon: '/assets/apps.svg',
     title: '欢迎',
@@ -953,7 +1033,33 @@ onMounted(async (): Promise<void> => {
     closable: false,
     icon_invert: true,
     origin: ({ icon: '/assets/apps.svg', title: '欢迎' } as unknown) as import('@/types/common').TabItem
-  });
+  };
+
+  let restored = false;
+  if (settingsStore.restoreSessionOnStartup) {
+    const savedSession = loadTabSession();
+    if (savedSession) {
+      restored = tabStore.restoreSession(
+        savedSession,
+        (name) => RESTORABLE_COMPONENT_MAP[name] ?? null,
+        welcomeTabConfig
+      );
+      if (restored && tabStore.currentTab) {
+        onSwitchTabs(tabStore.currentTab.id);
+      }
+    }
+  }
+
+  if (!restored) {
+    tabStore.addTab(welcomeTabConfig);
+  }
+
+  sessionReady.value = true;
+  if (settingsStore.restoreSessionOnStartup) {
+    flushSessionSave();
+  }
+  window.addEventListener('beforeunload', flushSessionSave);
+  window.addEventListener('pagehide', flushSessionSave);
 });
 </script>
 

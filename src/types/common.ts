@@ -135,6 +135,8 @@ export interface TabItem {
     groupId: string;
     /** 帖子页加载完成后记录的楼主头像（用于集锦条目头像） */
     authorIcon?: string;
+    /** 帖子页当前阅读楼层（用于下次启动还原阅读位置） */
+    readingFloor?: number;
 }
 
 // User类型
