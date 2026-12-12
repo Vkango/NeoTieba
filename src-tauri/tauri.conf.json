@@ -26,7 +26,8 @@
           "y": 22.5
         },
         "hiddenTitle": true,
-        "decorations": true
+        "decorations": true,
+        "visible": false
       }
     ],
     "security": {

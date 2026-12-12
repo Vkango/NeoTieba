@@ -103,7 +103,7 @@ function scheduleMount(): void {
         // Trigger decorum's DOM observer now so native window controls appear
         // above the splash even though Vue stays unmounted during the intro.
         const titlebar = document.getElementById('decorum-titlebar');
-        if (titlebar) {
+        if (titlebar && !titlebar.querySelector('.decorum-tb-btn')) {
             const trigger = document.createElement('span');
             trigger.hidden = true;
             titlebar.append(trigger);

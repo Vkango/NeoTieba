@@ -32,6 +32,9 @@
       };
       update();
       if (mode === 'auto') media.addEventListener('change', update);
+      if ('__TAURI_INTERNALS__' in window) {
+        document.documentElement.classList.add('is-window-hidden');
+      }
     })();
   </script>
   <style>
@@ -62,6 +65,21 @@
       --startup-track: rgba(255, 255, 255, .1);
       --startup-accent: #aab5c1;
       --startup-logo-filter: grayscale(1) brightness(0) invert(.72);
+    }
+
+    html.is-starting.startup-theme-light {
+      background: #f2f5f5;
+      --text-color: 0, 0, 0;
+    }
+
+    html.is-starting.startup-theme-dark {
+      background: #171c20;
+      --text-color: 255, 255, 255;
+    }
+
+    html.is-window-hidden .startup-content,
+    html.is-window-hidden .startup-logo {
+      animation-play-state: paused;
     }
 
     html.startup-theme-light #startup-screen .startup-caption { color: var(--startup-muted); }
@@ -225,6 +243,8 @@
       font-size: 10px;
       font-weight: 300;
       font-family: 'Segoe Fluent Icons', 'Segoe MDL2 Assets';
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
       color: rgba(var(--text-color), 0.9);
       background-color: transparent;
       cursor: default;
@@ -296,6 +316,105 @@
       <div class="startup-progress" aria-hidden="true"></div>
     </div>
   </div>
+  <script>
+    // Populate Windows titlebar controls synchronously before first paint so they
+    // never flash missing while waiting for decorum's DOMContentLoaded observer.
+    // Decorum skips creation automatically when .decorum-tb-btn already exists.
+    (() => {
+      const tauri = window.__TAURI__;
+      const isWindows = /Windows/i.test(navigator.userAgent);
+      const titlebar = document.getElementById('decorum-titlebar');
+      if (!isWindows || !tauri?.window?.getCurrentWindow || !titlebar || titlebar.querySelector('.decorum-tb-btn')) {
+        return;
+      }
+
+      const win = tauri.window.getCurrentWindow();
+      const invoke = tauri.core?.invoke;
+
+      const addButton = (id, glyph, setup) => {
+        const btn = document.createElement('button');
+        btn.id = `decorum-tb-${id}`;
+        btn.className = 'decorum-tb-btn';
+        btn.type = 'button';
+        btn.textContent = glyph;
+        setup(btn);
+        titlebar.appendChild(btn);
+      };
+
+      addButton('minimize', '\uE921', (btn) => {
+        btn.addEventListener('click', () => win.minimize());
+      });
+
+      addButton('maximize', '\uE922', (btn) => {
+        let timer;
+        const syncIcon = () => {
+          win.isMaximized().then((maximized) => {
+            btn.textContent = maximized ? '\uE923' : '\uE922';
+          }).catch(() => undefined);
+        };
+        syncIcon();
+        win.onResized(syncIcon);
+        btn.addEventListener('click', () => {
+          window.clearTimeout(timer);
+          win.toggleMaximize();
+        });
+        btn.addEventListener('mouseleave', () => window.clearTimeout(timer));
+        btn.addEventListener('mouseenter', () => {
+          if (typeof invoke !== 'function') return;
+          timer = window.setTimeout(() => {
+            win.setFocus().then(() => invoke('plugin:decorum|show_snap_overlay')).catch(() => undefined);
+          }, 620);
+        });
+      });
+
+      addButton('close', '\uE8BB', (btn) => {
+        btn.addEventListener('click', () => win.close());
+      });
+    })();
+
+    // Reveal the hidden Tauri window only after the splash screen is ready to paint,
+    // avoiding the initial native titlebar and white WebView flash.
+    (() => {
+      const invoke = window.__TAURI_INTERNALS__?.invoke ?? window.__TAURI__?.core?.invoke;
+      if (typeof invoke !== 'function') {
+        document.documentElement.classList.remove('is-window-hidden');
+        return;
+      }
+
+      const nextFrame = () => new Promise(resolve => {
+        let settled = false;
+        const done = () => {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+        requestAnimationFrame(done);
+        window.setTimeout(done, 60);
+      });
+
+      const logo = document.querySelector('#startup-screen .startup-logo');
+      const logoReady = logo && typeof logo.decode === 'function'
+        ? Promise.race([
+          logo.decode().catch(() => undefined),
+          new Promise(resolve => window.setTimeout(resolve, 150)),
+        ])
+        : Promise.resolve();
+
+      void (async () => {
+        await logoReady;
+        void document.documentElement.offsetHeight;
+        await nextFrame();
+        await nextFrame();
+        document.documentElement.classList.remove('is-window-hidden');
+        try {
+          await invoke('show_main_window');
+        } catch (error) {
+          console.error('Failed to show main window:', error);
+        }
+      })();
+    })();
+  </script>
   <div id="app"></div>
 
   <script type="module" src="/src/main.ts"></script>

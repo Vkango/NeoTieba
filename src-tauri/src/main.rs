@@ -272,6 +272,15 @@ fn set_window_dark_mode<R: Runtime>(
 }
 
 #[tauri::command]
+fn show_main_window<R: Runtime>(window: tauri::WebviewWindow<R>) -> Result<(), String> {
+    if !window.is_visible().unwrap_or(false) {
+        window.show().map_err(|error| error.to_string())?;
+        let _ = window.set_focus();
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn list_system_fonts() -> Result<Vec<String>, String> {
     font_kit::source::SystemSource::new()
         .all_families()
@@ -530,6 +539,7 @@ fn main() {
             toggle_devtools,
             set_wallpaper_effect,
             set_window_dark_mode,
+            show_main_window,
             list_system_fonts,
             http_request_command,
             test_connection,
@@ -587,6 +597,15 @@ fn main() {
 
             #[cfg(target_os = "windows")]
             let _ = apply_acrylic(&window, Some((255, 255, 255, 0)));
+
+            // Fallback: reveal the window if the frontend fails to signal first paint.
+            let fallback_window = window.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+                if !fallback_window.is_visible().unwrap_or(true) {
+                    let _ = fallback_window.show();
+                }
+            });
             Ok(())
         })
         .run(tauri::generate_context!())
