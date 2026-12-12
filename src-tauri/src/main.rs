@@ -6,6 +6,7 @@ mod protobuf_api;
 mod request;
 mod thread_archive;
 mod thread_save;
+mod window_state;
 use protobuf_api::protobuf_call;
 
 use cookie_manager::{
@@ -273,11 +274,7 @@ fn set_window_dark_mode<R: Runtime>(
 
 #[tauri::command]
 fn show_main_window<R: Runtime>(window: tauri::WebviewWindow<R>) -> Result<(), String> {
-    if !window.is_visible().unwrap_or(false) {
-        window.show().map_err(|error| error.to_string())?;
-        let _ = window.set_focus();
-    }
-    Ok(())
+    window_state::reveal_main_window(&window)
 }
 
 #[tauri::command]
@@ -508,7 +505,8 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_clipboard_x::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(SaveJobs::default());
+        .manage(SaveJobs::default())
+        .manage(window_state::WindowStateManager::default());
 
     // decorum's macOS traffic-light positioning currently dereferences a
     // null NSView on recent macOS versions during window creation.
@@ -598,12 +596,14 @@ fn main() {
             #[cfg(target_os = "windows")]
             let _ = apply_acrylic(&window, Some((255, 255, 255, 0)));
 
+            window_state::restore_and_track(&app.handle(), &window);
+
             // Fallback: reveal the window if the frontend fails to signal first paint.
             let fallback_window = window.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs(4)).await;
                 if !fallback_window.is_visible().unwrap_or(true) {
-                    let _ = fallback_window.show();
+                    let _ = window_state::reveal_main_window(&fallback_window);
                 }
             });
             Ok(())
