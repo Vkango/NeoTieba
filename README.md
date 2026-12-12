@@ -12,7 +12,7 @@
 
 ![Version](https://img.shields.io/badge/🐢-龟速更新-red.svg) ![STARS](https://img.shields.io/github/stars/Vkango/NeoTieba?style=round-square&logo=github&color=yellow) ![FORKS](https://img.shields.io/github/forks/Vkango/NeoTieba?style=round-square&logo=github) ![Build](https://github.com/Vkango/NeoTieba/actions/workflows/prerelease.yml/badge.svg?branch=main) ![TestBuild](https://github.com/Vkango/NeoTieba/actions/workflows/test-build.yml/badge.svg?branch=main)
 
-基于 `Tauri2.0` + `Vue3` + `TypeScript` 构建的 **非官方** 贴吧客户端, 适用于桌面端应用, 缓速更新中……
+基于 `Tauri2.0` + `Vue3` + `TypeScript` 为 **桌面端** 构建的 **非官方** 贴吧客户端.
 
 NeoTieba 以开放的态度开发, 欢迎提交 PR 以及相关探索. 感谢支持.
 
@@ -22,9 +22,9 @@ NeoTieba 以开放的态度开发, 欢迎提交 PR 以及相关探索. 感谢支
 
 > [!warning]
 >
-> **本程序不会收集你的任何个人信息.**
+> **软件不会收集你的任何个人信息.**
 >
-> **此软件仅供学习交流使用, 严禁用于商业用途. 出现的任何后果作者概不负责！**
+> **仅供学习交流使用, 严禁用于商业用途. 出现的任何后果作者概不负责!**
 >
 > 迫于学业压力, 更新~~可能~~会很缓慢 :(
 
@@ -40,7 +40,7 @@ NeoTieba 以开放的态度开发, 欢迎提交 PR 以及相关探索. 感谢支
 
 > [!important]
 >
-> 项目侧重于看帖, 因此, 回帖、发帖等重互动型操作均不在计划内. 同时也建议使用官方客户端/网页进行此类操作, 以免封号.
+> 项目侧重于看帖, 因此, 回帖、发帖等重互动型操作均不在计划内. 建议使用官方客户端/网页进行此类操作, 以免封号.
 
 
 
@@ -59,21 +59,11 @@ NeoTieba 以开放的态度开发, 欢迎提交 PR 以及相关探索. 感谢支
 >
 > Linux + macOS 构建仍在测试中, 无法保证稳定性.
 
-> [!note]
-> 
-> 在以下平台进行了使用测试:
-> 
-> Windows: Windows 11 x64、Windows 11 arm64
-> 
-> Linux: Ubuntu 26.04 LTS x64
->
-> macOS: macOS 27 Golden Gate (arm64)
-
 ### 登录方法
 
 前往 `设置` → `账号管理` 添加账户. 支持扫码登录, 浏览器登录和 Cookie 登录.
 
-如需使用 Cookie 登录, 请用本机浏览器登录百度贴吧网页版, 使用开发者工具抓取数据包, 得到 BDUSS 与 STOKEN 并填写到对话框.
+如需使用 Cookie 登录, 请用本机浏览器登录百度贴吧网页版, 使用开发者工具抓取数据包, 填写到软件内.
 
 如需扫码登录, 建议使用百度网盘扫码.
 
@@ -86,7 +76,6 @@ NeoTieba 以开放的态度开发, 欢迎提交 PR 以及相关探索. 感谢支
 运行 Dev 版: `pnpm tauri dev`
 
 构建发布版: `pnpm tauri build`
-
 
 
 ## 🥰 支持

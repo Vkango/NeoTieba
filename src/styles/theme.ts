@@ -37,12 +37,28 @@ export function readableAccentHex(hex: string): string {
     return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
 }
 export function applyAccentColor(hex: string): void {
-    const value = readableAccentHex(hex).slice(1);
+    const readable = readableAccentHex(hex);
+    const value = readable.slice(1);
     const r = parseInt(value.slice(0, 2), 16), g = parseInt(value.slice(2, 4), 16), b = parseInt(value.slice(4, 6), 16);
     document.documentElement.style.setProperty('--primary-color', `${r}, ${g}, ${b}`);
+    document.documentElement.style.setProperty('--on-primary-color', isLightColor(readable) ? '#1f2937' : '#ffffff');
 }
 
 export const THEME_STORAGE_KEY = 'neotieba-theme';
+export const STARTUP_ACCENT_STORAGE_KEY = 'neotieba-accent';
+
+function persistStartupAccent(pair: AccentPair | null): void {
+    try {
+        if (!pair) {
+            localStorage.removeItem(STARTUP_ACCENT_STORAGE_KEY);
+            return;
+        }
+        const light = readableAccentHex(pair.light.toLowerCase());
+        const dark = readableAccentHex(pair.dark.toLowerCase());
+        localStorage.setItem(STARTUP_ACCENT_STORAGE_KEY, JSON.stringify({ light, dark }));
+    } catch {
+    }
+}
 
 const DEFAULT_ACCENT_SEED = '#3b82f6';
 const DEFAULT_ACCENT_PAIR: AccentPair = seedToAccentPair(DEFAULT_ACCENT_SEED) ?? { light: DEFAULT_ACCENT_SEED, dark: DEFAULT_ACCENT_SEED };
@@ -69,6 +85,11 @@ export function refreshAccentColor(): void {
 
 export function setAccentSource(mode: AccentMode): void {
     accentSource = mode;
+    if (mode === 'forum') {
+        persistStartupAccent(null);
+    } else if (globalAccentPair.value) {
+        persistStartupAccent(globalAccentPair.value);
+    }
     refreshAccentColor();
 }
 
@@ -79,6 +100,7 @@ export function setForumAccentPair(pair: AccentPair | null): void {
 
 export function setGlobalAccentPair(pair: AccentPair | null): void {
     globalAccentPair.value = pair;
+    persistStartupAccent(pair);
     refreshAccentColor();
 }
 

@@ -1,10 +1,12 @@
 <template>
   <Container :tab-key="props.key_" :scroll-key="`home-${props.key_}`" @yscroll="onScroll">
     <transition name="fade1">
-      <div v-if="!isLoading" class="bgr">
+      <LoginFallback v-if="!isLoading && !isLoggedIn" icon="home" title="登录后查看首页" description="登录账号后即可浏览首页推荐" />
+      <div v-else-if="!isLoading" class="bgr">
         <div class="list-title">为你推荐</div>
         <div class="thread-list">
-          <Thread class="thread--full-width" :tid="item.id" :uid="item.author.id" @openUser="emit('openUser', item.author.id)" @openThread="emit('openThread', item.id)"
+          <Thread class="thread--full-width" :tid="item.id" :uid="item.author.id"
+            @openUser="emit('openUser', item.author.id)" @openThread="emit('openThread', item.id)"
             v-for="item in threadList" :key="item.id" :thread_title="item.title"
             :media="(item.media || []) as MediaItem[]" :user_name="item.author.display_name || item.author.user_name"
             :avatar="item.author.portrait"
@@ -21,9 +23,10 @@
   </Container>
 </template>
 <script setup lang="ts">
-import { onMounted, ref, inject, type Ref } from 'vue';
-import { getCurrentUser, type User } from '@/services/user-manage';
-import { useApiStore } from '@/stores';
+import { onMounted, ref, watch, inject, type Ref } from 'vue';
+import { getCurrentUserOrNull, type User } from '@/services/user-manage';
+import { useApiStore, useUserStore } from '@/stores';
+import LoginFallback from '@/components/common/LoginFallback.vue';
 import type { MediaItem } from '@/types/common';
 
 interface Props {
@@ -69,17 +72,31 @@ const updateTabMeta = inject<(info: { key: string | number; title: string; icon:
 const returnData: Ref<RecommendData> = ref({ thread_list: [] });
 const isLoading = ref<boolean>(true);
 const isThreadsLoading = ref<boolean>(true);
+const isLoggedIn = ref<boolean>(true);
 const threadList: Ref<ThreadItem[]> = ref([]);
 const currentPage = ref<number>(1);
+const loadedUserKey = ref<string | null>(null);
 
 const apiStore = useApiStore();
+const userStore = useUserStore();
 const api = apiStore.getApi();
+
+const getUserKey = (user: User | null): string =>
+  user ? `${user.userId}:${user.username}:${user.bduss}` : '';
 
 const loadData = async (): Promise<void> => {
   try {
     isThreadsLoading.value = true;
 
-    const user: User = await getCurrentUser();
+    const user = await getCurrentUserOrNull();
+    loadedUserKey.value = getUserKey(user);
+    if (!user) {
+      isLoggedIn.value = false;
+      threadList.value = [];
+      return;
+    }
+
+    isLoggedIn.value = true;
     const response = await api.getHomeRecommend(user.bduss, user.stoken);
     returnData.value = response.data;
 
@@ -98,14 +115,29 @@ const loadData = async (): Promise<void> => {
   }
 };
 
-onMounted(async (): Promise<void> => {
-  updateTabMeta?.({ key: props.key_, title: '首页', icon: '/assets/home.svg', icon_invert: true });
+const reloadHome = async (): Promise<void> => {
   isLoading.value = true;
+  threadList.value = [];
+  currentPage.value = 1;
   await loadData();
   isLoading.value = false;
+};
+
+onMounted(async (): Promise<void> => {
+  updateTabMeta?.({ key: props.key_, title: '首页', icon: '/assets/home.svg', icon_invert: true });
+  await reloadHome();
 });
 
+watch(
+  () => getUserKey(userStore.currentUser),
+  (nextKey) => {
+    if (loadedUserKey.value === null || nextKey === loadedUserKey.value) return;
+    void reloadHome();
+  }
+);
+
 const onScroll = (target: HTMLElement): void => {
+  if (!isLoggedIn.value) return;
   const { scrollTop, clientHeight, scrollHeight } = target;
   if (scrollTop + clientHeight + 20 >= scrollHeight) {
     if (!isThreadsLoading.value) {
@@ -131,5 +163,4 @@ const nextPage = async (): Promise<void> => {
   flex-direction: column;
   gap: 10px;
 }
-
 </style>

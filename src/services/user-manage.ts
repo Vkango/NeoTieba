@@ -138,9 +138,13 @@ export async function getCurrentUserBduss(): Promise<string> {
     return user.bduss;
 }
 
-export async function getCurrentUser(): Promise<User> {
+export async function getCurrentUserOrNull(): Promise<User | null> {
     const user_list = await getUserList();
-    const currentUser = user_list.find(item => item.current === true);
+    return user_list.find(item => item.current === true) ?? null;
+}
+
+export async function getCurrentUser(): Promise<User> {
+    const currentUser = await getCurrentUserOrNull();
 
     if (!currentUser) {
         throw new Error('没有用户登录');

@@ -30,6 +30,7 @@ declare module 'vue' {
     Item: typeof import('./components/common/Item.vue')['default']
     Loading: typeof import('./components/common/Loading.vue')['default']
     LoadingSpinner: typeof import('./components/common/LoadingSpinner.vue')['default']
+    LoginFallback: typeof import('./components/common/LoginFallback.vue')['default']
     Notification: typeof import('./components/notification/Notification.vue')['default']
     NotificationBox: typeof import('./components/notification/NotificationBox.vue')['default']
     PageState: typeof import('./components/common/PageState.vue')['default']

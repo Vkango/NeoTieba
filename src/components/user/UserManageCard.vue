@@ -1,7 +1,7 @@
 <template>
     <Teleport to="body">
-    <Transition name="modal" appear>
-        <div v-if="visible" class="modal-overlay" @click="handleOverlayClick">
+        <Transition name="modal" appear>
+            <div v-if="visible" class="modal-overlay" @click="handleOverlayClick">
                 <div v-if="visible" class="user-card" @click.stop>
                     <RippleButton class="close-button" @click="$emit('close')">
                         <img src="/assets/close.svg" />
@@ -97,82 +97,84 @@
                     </div>
                 </div>
 
-            <!-- Cookie 登录弹窗 -->
-            <Teleport to="body">
-            <Transition name="modal">
-                <div v-if="showCookieDialog" class="cookie-dialog-overlay" @click.self.stop="showCookieDialog = false">
-                    <div class="cookie-dialog" @click.stop>
-                        <h3>Cookie 登录</h3>
-                        <p class="dialog-hint">请输入 BDUSS 与 STOKEN 以进行登录, 或者直接将 Cookies 粘贴到下面的 Cookies 一栏自动分割</p>
+                <!-- Cookie 登录弹窗 -->
+                <Teleport to="body">
+                    <Transition name="modal">
+                        <div v-if="showCookieDialog" class="cookie-dialog-overlay"
+                            @click.self.stop="showCookieDialog = false">
+                            <div class="cookie-dialog" @click.stop>
+                                <h3>Cookie 登录</h3>
+                                <p class="dialog-hint">请输入 BDUSS 与 STOKEN 以进行登录, 或者直接将 Cookies 粘贴到下面的 Cookies 一栏自动分割</p>
 
-                        <div class="input-group">
-                            <label>BDUSS</label>
-                            <input v-model="cookieForm.bduss" type="text" placeholder="请输入 BDUSS"
-                                class="cookie-input" />
+                                <div class="input-group">
+                                    <label>BDUSS</label>
+                                    <input v-model="cookieForm.bduss" type="text" placeholder="请输入 BDUSS"
+                                        class="cookie-input" />
+                                </div>
+
+                                <div class="input-group">
+                                    <label>STOKEN</label>
+                                    <input v-model="cookieForm.stoken" type="text" placeholder="请输入 STOKEN"
+                                        class="cookie-input" />
+                                </div>
+
+                                <div class="input-group">
+                                    <label>Cookies（粘贴后自动分割）</label>
+                                    <textarea v-model="cookieForm.cookies" class="cookie-input cookie-paste-input"
+                                        rows="3" placeholder="粘贴完整 Cookies，自动提取 BDUSS 和 STOKEN"
+                                        @input="parseCookieInput" />
+                                </div>
+
+                                <div class="dialog-actions">
+                                    <RippleButton class="dialog-btn cancel" @click="showCookieDialog = false">
+                                        取消
+                                    </RippleButton>
+                                    <RippleButton class="dialog-btn confirm" @click="cookieLogin">
+                                        登录
+                                    </RippleButton>
+                                </div>
+                            </div>
                         </div>
+                    </Transition>
+                </Teleport>
 
-                        <div class="input-group">
-                            <label>STOKEN</label>
-                            <input v-model="cookieForm.stoken" type="text" placeholder="请输入 STOKEN"
-                                class="cookie-input" />
+                <!-- 确认删除弹窗 -->
+                <Teleport to="body">
+                    <Transition name="modal">
+                        <div v-if="deleteConfirmUser" class="cookie-dialog-overlay"
+                            @click.self.stop="deleteConfirmUser = null">
+                            <div class="cookie-dialog" @click.stop>
+                                <h3>确认删除</h3>
+                                <p class="dialog-hint">确定要删除账号 "{{ deleteConfirmUser?.user_name }}" 吗？</p>
+
+                                <div class="dialog-actions">
+                                    <RippleButton class="dialog-btn cancel" @click="deleteConfirmUser = null">
+                                        取消
+                                    </RippleButton>
+                                    <RippleButton class="dialog-btn confirm danger" @click="deleteUser">
+                                        删除
+                                    </RippleButton>
+                                </div>
+                            </div>
                         </div>
+                    </Transition>
+                </Teleport>
+            </div>
+        </Transition>
 
-                        <div class="input-group">
-                            <label>Cookies（粘贴后自动分割）</label>
-                            <textarea v-model="cookieForm.cookies" class="cookie-input cookie-paste-input" rows="3"
-                                placeholder="粘贴完整 Cookies，自动提取 BDUSS 和 STOKEN"
-                                @input="parseCookieInput" />
-                        </div>
-
-                        <div class="dialog-actions">
-                            <RippleButton class="dialog-btn cancel" @click="showCookieDialog = false">
-                                取消
-                            </RippleButton>
-                            <RippleButton class="dialog-btn confirm" @click="cookieLogin">
-                                登录
-                            </RippleButton>
-                        </div>
-                    </div>
-                </div>
-            </Transition>
-            </Teleport>
-
-            <!-- 确认删除弹窗 -->
-            <Teleport to="body">
-            <Transition name="modal">
-                <div v-if="deleteConfirmUser" class="cookie-dialog-overlay" @click.self.stop="deleteConfirmUser = null">
-                    <div class="cookie-dialog" @click.stop>
-                        <h3>确认删除</h3>
-                        <p class="dialog-hint">确定要删除账号 "{{ deleteConfirmUser?.user_name }}" 吗？</p>
-
-                        <div class="dialog-actions">
-                            <RippleButton class="dialog-btn cancel" @click="deleteConfirmUser = null">
-                                取消
-                            </RippleButton>
-                            <RippleButton class="dialog-btn confirm danger" @click="deleteUser">
-                                删除
-                            </RippleButton>
-                        </div>
-                    </div>
-                </div>
-            </Transition>
-            </Teleport>
-        </div>
-    </Transition>
-
-    <!-- 浏览器登录完成提示条 (登录窗口打开期间始终可见) -->
-    <Transition name="modal">
-        <div v-if="browserLoginActive" class="login-finish-bar">
-            <span class="material-symbols-outlined">public</span>
-            <span class="login-finish-text">请在登录窗口中登录百度账号</span>
-            <RippleButton class="dialog-btn confirm" @click="finishBrowserLogin">
-                完成登录
-            </RippleButton>
-            <RippleButton class="dialog-btn cancel" @click="cancelBrowserLogin">
-                取消
-            </RippleButton>
-        </div>
-    </Transition>
+        <!-- 浏览器登录完成提示条 (登录窗口打开期间始终可见) -->
+        <Transition name="modal">
+            <div v-if="browserLoginActive" class="login-finish-bar">
+                <span class="material-symbols-outlined">public</span>
+                <span class="login-finish-text">请在登录窗口中登录百度账号</span>
+                <RippleButton class="dialog-btn confirm" @click="finishBrowserLogin">
+                    完成登录
+                </RippleButton>
+                <RippleButton class="dialog-btn cancel" @click="cancelBrowserLogin">
+                    取消
+                </RippleButton>
+            </div>
+        </Transition>
     </Teleport>
 </template>
 
@@ -729,7 +731,7 @@ onBeforeUnmount(() => {
 }
 
 .user-info {
-  align-items: baseline;
+    align-items: baseline;
     gap: 0px;
     flex-direction: column;
 }
@@ -817,7 +819,7 @@ onBeforeUnmount(() => {
 
 .action-btn.primary {
     background-color: rgb(var(--primary-color));
-    color: white;
+    color: var(--on-primary-color, #ffffff);
 }
 
 .action-btn.secondary {
@@ -927,12 +929,12 @@ onBeforeUnmount(() => {
 
 .dialog-btn.confirm {
     background-color: rgb(var(--primary-color));
-    color: white;
+    color: var(--on-primary-color, #ffffff);
 }
 
 .dialog-btn.danger {
-    background-color: rgb(255, 59, 48);
-    color: white;
+    /* background-color: rgb(255, 59, 48); */
+    color: var(--on-primary-color, #ffffff);
 }
 
 /* 浏览器登录完成提示条 */

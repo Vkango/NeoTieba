@@ -120,25 +120,31 @@ export default {
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.ripple-button:hover {
-  background-color: rgba(var(--background-color), 0.5);
+.ripple-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: transparent;
+  transition: background-color 0.2s ease;
 }
 
-.ripple-button:active {
-  background-color: rgba(var(--background-color), 0.3);
+.ripple-button:hover::before {
+  background-color: rgba(var(--text-color), 0.08);
+}
+
+.ripple-button:active::before {
+  background-color: rgba(var(--text-color), 0.14);
+}
+
+.ripple-button:disabled::before {
+  background-color: transparent;
 }
 
 .ripple-button:focus-visible {
   outline: 2px solid rgba(var(--text-color), 0.55);
   outline-offset: 2px;
-}
-
-:root.dark .ripple-button:hover {
-  background-color: rgba(var(--text-color), 0.1);
-}
-
-:root.dark .ripple-button:active {
-  background-color: rgba(var(--text-color), 0.15);
 }
 
 .ripple-content {

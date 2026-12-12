@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref, reactive, computed, inject, watch, type ComputedRef, type Ref } from 'vue';
+import { onMounted, ref, reactive, computed, inject, watch, type ComputedRef } from 'vue';
 import Container from '@/components/common/Container.vue';
 import { useNarrowLayout } from '@/composables/useNarrowLayout';
-import { getUserList, type User } from '@/services/user-manage';
+import type { User } from '@/services/user-manage';
 import type { SettingItem, MenuSettingItem, InfoItem } from '@/types/settings';
+import { useUserStore } from '@/stores';
 import { useSettingsStore, type ThreadSaveDefaults } from '@/stores/settings';
 import { checkForUpdates } from '@/services/update-check';
 import { validateProxy } from '@/utils/settings-policy';
@@ -34,7 +35,9 @@ const emit = defineEmits<Emits>();
 // Inject
 const updateTabMeta = inject<(info: { key: string | number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
 const sendToast = inject<(title: string, duration: number) => void>('sendToast');
+const openGlobalUserManage = inject<() => void>('openUserManage');
 const settingsStore = useSettingsStore();
+const userStore = useUserStore();
 const proxyError = computed(() => { try { validateProxy(settingsStore.useProxy, settingsStore.proxyUrl); return ''; } catch (error) { return String(error); } });
 watch(proxyError, error => { if (error) sendToast?.(error, 4000); }, { immediate: true });
 watch(() => settingsStore.settingsError, error => { if (error) sendToast?.(error, 4000); });
@@ -73,8 +76,6 @@ const loadSystemFonts = async (): Promise<void> => {
 };
 
 // State 定义
-const user: Ref<User[]> = ref([]);
-const showUserManage = ref<boolean>(false);
 const currentPage = ref<number>(0);
 const generalSettingItems: MenuSettingItem[] = [
   { title: '显示', icon: '/assets/personalize.svg', id: 0 },
@@ -314,23 +315,11 @@ const saveSettingGroups = computed(() => [
 ]);
 
 // Computed
-const currentUser: ComputedRef<User | undefined> = computed(() => {
-  return user.value.find((u: User) => u.current);
-});
-
-// 加载用户列表
-const loadUsers = async (): Promise<void> => {
-  try {
-    user.value = await getUserList();
-  } catch (error) {
-    console.error('加载用户列表失败:', error);
-    user.value = [];
-  }
-};
+const currentUser: ComputedRef<User | null> = computed(() => userStore.currentUser);
 
 // 生命周期钩子
 onMounted(async (): Promise<void> => {
-  await loadUsers();
+  await userStore.loadUsers();
   void invoke<string>('archive_get_dir').then(path => { archiveDir.value = path; }).catch(() => undefined);
   void loadSystemFonts();
   updateTabMeta?.({ key: props.key_, title: "设置", icon: "/assets/settings.svg", icon_invert: true });
@@ -338,18 +327,7 @@ onMounted(async (): Promise<void> => {
 
 // 打开用户管理
 const openUserManage = (): void => {
-  showUserManage.value = true;
-};
-
-// QR登录处理
-const handleQRLogin = (): void => {
-  showUserManage.value = false;
-};
-
-// 用户变更处理
-const handleUserChanged = async (): Promise<void> => {
-  await loadUsers();
-  emit('userChanged');
+  openGlobalUserManage?.();
 };
 
 const updateSetting = (id: string, value: string | boolean | number): void => {
@@ -716,9 +694,6 @@ const onScroll = (_target: HTMLElement): void => {
         </div>
       </div>
     </div>
-
-    <UserManageCard :visible="showUserManage" @close="showUserManage = false" @qrLogin="handleQRLogin"
-      @userChanged="handleUserChanged" />
   </Container>
 </template>
 

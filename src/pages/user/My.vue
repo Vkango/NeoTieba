@@ -2,12 +2,13 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, inject, provide, type Ref } from 'vue';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { PAGE_TAB_KEY } from '@/composables/useOpenedThreadHighlight';
-import { getCurrentUserBduss, getCurrentUserCookies } from '@/services/user-manage';
+import { getCurrentUserBduss, getCurrentUserOrNull, type User } from '@/services/user-manage';
 import { useApiStore, useUserStore, useSettingsStore } from '@/stores';
 import { useCollectionStore } from '@/stores/collection';
 import Reply from '@/components/thread/Reply.vue';
 import UserReplyContentDisplay from '@/components/reply/UserReplyContentDisplay.vue';
 import Container from '@/components/common/Container.vue';
+import LoginFallback, { type LoginFallbackAction } from '@/components/common/LoginFallback.vue';
 import { useNarrowLayout } from '@/composables/useNarrowLayout';
 import { replaceEmoticonsWithImages } from '@/utils/emoticon2code';
 import { getTimeInterval } from '@/utils/helper';
@@ -41,6 +42,8 @@ const returnData: Ref<{ user: TiebaUser }> = ref({
   user: {} as TiebaUser
 });
 const isLoading = ref<boolean>(true);
+const isLoggedIn = ref<boolean>(true);
+const loadedUserKey = ref<string | null>(null);
 const returnData2 = ref<ReplyItem[]>([]);
 const returnData3 = ref<AtItem[]>([]);
 const currentPage = ref<number>(1);
@@ -258,8 +261,86 @@ const handleShare = () => {
 const openImageViewer = inject<(url: string) => void>('openImageViewer');
 const updateTabMeta = inject<(info: { key: string | number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
 
+const fallbackActions = computed<LoginFallbackAction[]>(() => [
+  {
+    id: 'history',
+    icon: 'history',
+    label: '历史',
+    onClick: () => history(),
+  },
+  {
+    id: 'library',
+    icon: 'inventory_2',
+    label: '归档',
+    onClick: () => emit('openLibrary'),
+  },
+  {
+    id: 'collection',
+    icon: 'collections_bookmark',
+    label: '集锦',
+    onClick: () => collectionStore.toggleDrawer(),
+  },
+  {
+    id: 'service',
+    icon: 'medical_services',
+    label: '服务',
+    onClick: openServiceCenter,
+  },
+]);
+
+const getUserKey = (user: User | null): string =>
+  user ? `${user.userId}:${user.username}:${user.bduss}` : '';
+
+const loadMyPage = async (): Promise<void> => {
+  try {
+    isLoading.value = true;
+    isThreadsLoading.value = true;
+    messagesOpen.value = false;
+    selectedMessageKey.value = '';
+    contextThreadData.value = null;
+    contextError.value = false;
+    messageContextCache.clear();
+
+    const user = await getCurrentUserOrNull();
+    loadedUserKey.value = getUserKey(user);
+    if (!user) {
+      isLoggedIn.value = false;
+      uid.value = '';
+      returnData.value = { user: {} as TiebaUser };
+      returnData2.value = [];
+      returnData3.value = [];
+      hasMore.value = false;
+      return;
+    }
+
+    isLoggedIn.value = true;
+    const cookie = `BDUSS=${user.bduss}; STOKEN=${user.stoken};`;
+    const userId = await api.get_self_id(cookie);
+    uid.value = userId;
+
+    returnData.value = (await api.user_info(Number(userId), 1)).data;
+
+    returnData2.value = (await api.get_reply_me(user.bduss, 1)).reply_list || [];
+    hasMore.value = returnData2.value.length !== 0;
+  } catch (error) {
+    console.error('加载用户信息失败:', error);
+  } finally {
+    isLoading.value = false;
+    isThreadsLoading.value = false;
+    await nextTick();
+    messageWorkspaceObserver?.disconnect();
+    if (isLoggedIn.value && messageWorkspace.value) {
+      messageWorkspaceObserver?.observe(messageWorkspace.value);
+      const scrollport = messageWorkspace.value.closest<HTMLElement>('.component-container');
+      if (scrollport) messageWorkspaceObserver?.observe(scrollport);
+      updateMessageContextHeight();
+    }
+  }
+};
+
 // 初始化加载
 onMounted(async (): Promise<void> => {
+  updateTabMeta?.({ key: props.key_, title: '我的', icon: '/assets/user.svg', icon_invert: true });
   messageWorkspaceObserver = new ResizeObserver(entries => {
     for (const entry of entries) {
       if (entry.target === messageWorkspace.value && Math.abs(entry.contentRect.width - lastMessageWorkspaceWidth) >= 1) {
@@ -269,38 +350,22 @@ onMounted(async (): Promise<void> => {
     }
     requestAnimationFrame(updateMessageContextHeight);
   });
-  try {
-    isLoading.value = true;
-    const cookie = await getCurrentUserCookies();
-    const userId = await api.get_self_id(cookie);
-    uid.value = userId;
-
-    returnData.value = (await api.user_info(Number(userId), 1)).data;
-
-    const bduss = await getCurrentUserBduss();
-    returnData2.value = (await api.get_reply_me(bduss, 1)).reply_list || [];
-    hasMore.value = returnData2.value.length !== 0;
-
-    updateTabMeta?.({ key: props.key_, title: '我的', icon: '/assets/user.svg', icon_invert: true });
-  } catch (error) {
-    console.error('加载用户信息失败:', error);
-  } finally {
-    isLoading.value = false;
-    isThreadsLoading.value = false;
-    await nextTick();
-    if (messageWorkspace.value) {
-      messageWorkspaceObserver?.observe(messageWorkspace.value);
-      const scrollport = messageWorkspace.value.closest<HTMLElement>('.component-container');
-      if (scrollport) messageWorkspaceObserver?.observe(scrollport);
-      updateMessageContextHeight();
-    }
-  }
+  await loadMyPage();
 });
+
+watch(
+  () => getUserKey(userStore.currentUser),
+  (nextKey) => {
+    if (loadedUserKey.value === null || nextKey === loadedUserKey.value) return;
+    void loadMyPage();
+  }
+);
 
 onBeforeUnmount(() => messageWorkspaceObserver?.disconnect());
 
 // 切换页面
 const switchPage = async (): Promise<void> => {
+  if (!isLoggedIn.value) return;
   try {
     currentPage.value = 1;
     isThreadsLoading.value = true;
@@ -325,6 +390,7 @@ const switchPage = async (): Promise<void> => {
 
 // 滚动处理
 const onScroll = (target: HTMLElement): void => {
+  if (!isLoggedIn.value) return;
   updateMessageContextHeight();
   const { scrollTop, clientHeight, scrollHeight } = target;
   if (scrollTop + clientHeight + 20 >= scrollHeight) {
@@ -336,6 +402,7 @@ const onScroll = (target: HTMLElement): void => {
 
 // 加载下一页
 const nextPage = async (): Promise<void> => {
+  if (!isLoggedIn.value) return;
   try {
     currentPage.value++;
     const bduss = await getCurrentUserBduss();
@@ -379,7 +446,9 @@ const history = (): void => {
 <template>
   <Container ref="containerRef" :tab-key="props.key_" :scroll-key="`my-${props.key_}`" @yscroll="onScroll">
     <transition name="fade1">
-      <div v-if="!isLoading" class="my-root">
+      <LoginFallback v-if="!isLoading && !isLoggedIn" icon="person" title="未登录账号" description="登录账号以查看“我的”页面"
+        :actions="fallbackActions" />
+      <div v-else-if="!isLoading" class="my-root">
         <!-- 窄内容区“消息”二级页顶栏 -->
         <div v-if="subOpen" class="sub-head">
           <RippleButton class="sub-back" title="返回" @click="messagesOpen = false">
@@ -504,7 +573,8 @@ const history = (): void => {
                         <RemoteImage kind="avatars" class="message-event-avatar"
                           :src="item.user_portrait ? 'https://gss0.bdstatic.com/6LZ1dD3d1sgCo2Kml5_Y_D3/sys/portrait/item/' + item.user_portrait : '/assets/person.svg'" />
                         <span>{{ item.user_name }}</span>
-                        <time class="message-event-time">{{ item.time ? getTimeInterval(item.time * 1000) : '时间未知' }}</time>
+                        <time class="message-event-time">{{ item.time ? getTimeInterval(item.time * 1000) : '时间未知'
+                          }}</time>
                       </div>
                       <UserReplyContentDisplay :content="[{ type: 0, text: replaceEmoticonsWithImages(item.content) }]"
                         :createTime="String(item.time)" :showTime="false" />

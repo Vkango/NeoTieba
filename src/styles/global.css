@@ -15,6 +15,7 @@
     user-select: none;
     --text-color: 0, 0, 0;
     --primary-color: 59, 130, 246;
+    --on-primary-color: #ffffff;
     --background-color: 255, 255, 255;
     --wallpaper-overlay: 255, 255, 255;
     --invert: 1;
@@ -168,7 +169,6 @@ h3 {
 
 :where(button):active {
     border-color: #396cd8;
-    background-color: #e8e8e8;
 }
 
 

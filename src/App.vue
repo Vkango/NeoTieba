@@ -28,7 +28,7 @@ import {
 } from '@/utils/session-restore';
 import { clipboardService } from '@/services/clipboard-service';
 import { URLParser } from '@/services/url-parser';
-import { useApiStore, useHistoryStore, useSettingsStore } from '@/stores';
+import { useApiStore, useHistoryStore, useSettingsStore, useUserStore } from '@/stores';
 import { SPLIT_DIVIDER_WIDTH, SPLIT_MIN_PANE_WIDTH, useTabStore } from '@/stores/tabs';
 import { useCollectionStore } from '@/stores/collection';
 import { useTabNavigation } from '@/composables/useTabNavigation';
@@ -41,6 +41,7 @@ import ContextMenu from '@/components/ui/ContextMenu.vue';
 import CollectionRail from '@/components/layout/CollectionRail.vue';
 import CollectionDrawer from '@/components/layout/CollectionDrawer.vue';
 import CollectionDragOverlay from '@/components/layout/CollectionDragOverlay.vue';
+import UserManageCard from '@/components/user/UserManageCard.vue';
 
 interface NavItem {
   id: number;
@@ -79,6 +80,7 @@ const ToastComponent: Ref<any> = ref<any>(null);
 const activeTab: Ref<any> = ref<any>({});
 const showTabList: Ref<boolean> = ref<boolean>(false);
 const showNotificationBox: Ref<boolean> = ref<boolean>(false);
+const showUserManage: Ref<boolean> = ref<boolean>(false);
 const titleBarRef: Ref<TitleBarComponent | null> = ref<TitleBarComponent | null>(null);
 const processedUrls: Ref<string[]> = ref<string[]>([]);
 
@@ -107,6 +109,7 @@ const Api = apiStore.getApi();
 const tabStore = useTabStore();
 const historyStore = useHistoryStore();
 const settingsStore = useSettingsStore();
+const userStore = useUserStore();
 const collectionStore = useCollectionStore();
 const splitOverlay = useSplitDragOverlay();
 
@@ -586,6 +589,10 @@ provide('openImageViewer', (url: string): void => {
   imageViewerSrc.value = url;
 });
 
+provide('openUserManage', (): void => {
+  showUserManage.value = true;
+});
+
 provide('deleteTab', (key: string | number): void => {
   tabStore.removeTab(key);
 });
@@ -839,6 +846,10 @@ const closeTopOverlay = (): boolean => {
     hotkeyState.helpVisible = false;
     return true;
   }
+  if (showUserManage.value) {
+    showUserManage.value = false;
+    return true;
+  }
   if (imageViewerVisibility.value) {
     imageViewerVisibility.value = false;
     return true;
@@ -875,6 +886,7 @@ useHotkeys({
 });
 
 const handleUserChanged = async (): Promise<void> => {
+  await userStore.loadUsers();
   if (titleBarRef.value) {
     await titleBarRef.value.updateAvatar();
   }
@@ -964,6 +976,7 @@ onMounted(async (): Promise<void> => {
   await flushQueuedNotifications();
   void settingsStore.setWallpaperEffect(settingsStore.wallpaperEffect);
   settingsStore.applyTheme(settingsStore.theme);
+  void userStore.loadUsers();
   clipboardService.addHandler(async (url: string): Promise<void> => {
     try {
       if (processedUrls.value.find((u: string) => u === url)) return;
@@ -1193,6 +1206,8 @@ onMounted(async (): Promise<void> => {
       <ContextMenu />
     </Teleport>
     <ExternalLinkDialog @openThread="openThread" />
+    <UserManageCard :visible="showUserManage" @close="showUserManage = false" @qrLogin="showUserManage = false"
+      @userChanged="handleUserChanged" />
   </div>
 </template>
 

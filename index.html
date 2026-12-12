@@ -7,38 +7,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NeoTieba</title>
   <script>
-    // Resolve the persisted app theme before first paint to avoid a splash color flash.
+    // Resolve the persisted app theme and startup accent before first paint to avoid a splash color flash.
     (() => {
       let mode = 'auto';
+      let accent = null;
+      const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim());
       try {
         const valid = value => value === 'light' || value === 'dark' || value === 'auto';
         const direct = localStorage.getItem('neotieba-theme');
+        const saved = localStorage.getItem('settings');
+        const state = saved ? JSON.parse(saved) : null;
+        const settings = state?.settings ?? state;
+
         if (valid(direct)) mode = direct;
         else {
-          const saved = localStorage.getItem('settings');
-          if (saved) {
-            const state = JSON.parse(saved);
-            const stored = state?.theme ?? state?.settings?.theme;
-            if (valid(stored)) mode = stored;
+          const stored = state?.theme ?? state?.settings?.theme;
+          if (valid(stored)) mode = stored;
+        }
+
+        // Keep forum mode neutral; tint startup surface only when using a global accent (wallpaper / custom).
+        const accentMode = settings?.accentMode;
+        if (accentMode === 'custom' || accentMode === 'wallpaper') {
+          const rawAccent = localStorage.getItem('neotieba-accent');
+          if (rawAccent) {
+            const parsed = JSON.parse(rawAccent);
+            if (isHex(parsed?.light) && isHex(parsed?.dark)) {
+              accent = { light: parsed.light.trim(), dark: parsed.dark.trim() };
+            }
+          }
+          if (!accent && accentMode === 'custom' && isHex(settings?.customAccentColor)) {
+            const hex = settings.customAccentColor.trim();
+            accent = { light: hex, dark: hex };
+          } else if (!accent && accentMode === 'wallpaper' && settings?.wallpaperEffect === 'solid' && isHex(settings?.wallpaperSolidColor)) {
+            const hex = settings.wallpaperSolidColor.trim();
+            accent = { light: hex, dark: hex };
           }
         }
       } catch { /* Fall back to the operating system when saved settings are unavailable. */ }
 
+      const root = document.documentElement;
       const media = window.matchMedia('(prefers-color-scheme: dark)');
       const update = () => {
         const dark = mode === 'dark' || (mode === 'auto' && media.matches);
-        document.documentElement.classList.toggle('startup-theme-dark', dark);
-        document.documentElement.classList.toggle('startup-theme-light', !dark);
+        root.classList.toggle('startup-theme-dark', dark);
+        root.classList.toggle('startup-theme-light', !dark);
+        if (accent) {
+          root.classList.add('has-startup-accent');
+          root.style.setProperty('--startup-tint', accent.light);
+          root.style.setProperty('--startup-accent-color', dark ? accent.dark : accent.light);
+        } else {
+          root.classList.remove('has-startup-accent');
+          root.style.removeProperty('--startup-tint');
+          root.style.removeProperty('--startup-accent-color');
+        }
       };
       update();
       if (mode === 'auto') media.addEventListener('change', update);
       if ('__TAURI_INTERNALS__' in window) {
-        document.documentElement.classList.add('is-window-hidden');
+        root.classList.add('is-window-hidden');
       }
     })();
   </script>
   <style>
     /* Keep the native window useful while the WebView and app initialize. */
+    html.startup-theme-light {
+      --startup-background: #f2f5f5;
+    }
+
+    html.startup-theme-dark {
+      --startup-background: #171c20;
+    }
+
+    html.startup-theme-light.has-startup-accent {
+      --startup-background: color-mix(in srgb, var(--startup-tint) 11%, #f7f8f9);
+    }
+
+    html.startup-theme-dark.has-startup-accent {
+      --startup-background: color-mix(in srgb, var(--startup-tint) 16%, #111316);
+    }
+
     #startup-screen {
       position: fixed;
       inset: 0;
@@ -46,34 +93,44 @@
       display: grid;
       place-items: center;
       overflow: hidden;
-      --startup-background: #f2f5f5;
       --startup-foreground: #263231;
       --startup-muted: rgba(38, 50, 49, .58);
       --startup-track: rgba(38, 50, 49, .12);
       --startup-accent: #53616e;
-      --startup-logo-filter: brightness(0) opacity(.68);
+      --startup-logo-color: rgba(0, 0, 0, .68);
       color: var(--startup-foreground);
-      background: var(--startup-background);
+      background: var(--startup-background, #f2f5f5);
       opacity: 1;
       transition: opacity 480ms cubic-bezier(.22, 1, .36, 1);
     }
 
     html.startup-theme-dark #startup-screen {
-      --startup-background: #171c20;
       --startup-foreground: #f4f7f7;
       --startup-muted: rgba(228, 237, 236, .52);
       --startup-track: rgba(255, 255, 255, .1);
       --startup-accent: #aab5c1;
-      --startup-logo-filter: grayscale(1) brightness(0) invert(.72);
+      --startup-logo-color: #b8b8b8;
+    }
+
+    html.startup-theme-light.has-startup-accent #startup-screen {
+      --startup-track: color-mix(in srgb, var(--startup-accent-color) 18%, transparent);
+      --startup-accent: var(--startup-accent-color);
+      --startup-logo-color: color-mix(in srgb, var(--startup-accent-color) 74%, #000);
+    }
+
+    html.startup-theme-dark.has-startup-accent #startup-screen {
+      --startup-track: color-mix(in srgb, var(--startup-accent-color) 16%, transparent);
+      --startup-accent: var(--startup-accent-color);
+      --startup-logo-color: color-mix(in srgb, var(--startup-accent-color) 76%, #fff);
     }
 
     html.is-starting.startup-theme-light {
-      background: #f2f5f5;
+      background: var(--startup-background);
       --text-color: 0, 0, 0;
     }
 
     html.is-starting.startup-theme-dark {
-      background: #171c20;
+      background: var(--startup-background);
       --text-color: 255, 255, 255;
     }
 
@@ -82,9 +139,17 @@
       animation-play-state: paused;
     }
 
-    html.startup-theme-light #startup-screen .startup-caption { color: var(--startup-muted); }
-    html.startup-theme-dark #startup-screen .startup-caption { color: var(--startup-muted); }
-    #startup-screen .startup-logo { filter: var(--startup-logo-filter); }
+    html.startup-theme-light #startup-screen .startup-caption {
+      color: var(--startup-muted);
+    }
+
+    html.startup-theme-dark #startup-screen .startup-caption {
+      color: var(--startup-muted);
+    }
+
+    #startup-screen .startup-logo {
+      color: var(--startup-logo-color);
+    }
 
     #startup-screen.is-leaving {
       opacity: 0;
@@ -101,8 +166,9 @@
     }
 
     .startup-logo {
-      width: 80%;
-      aspect-ratio: 1;
+      display: block;
+      width: 50%;
+      height: 50%;
       animation: startup-logo-pop 780ms cubic-bezier(.18, 1.42, .38, 1) both;
     }
 
@@ -312,7 +378,14 @@
   </div>
   <div id="startup-screen" aria-label="NeoTieba 正在启动" role="status">
     <div class="startup-content">
-      <img class="startup-logo" src="/assets/app-icon.svg" alt="" />
+      <svg class="startup-logo" viewBox="0 0 175 175" fill="currentColor" aria-hidden="true">
+        <path
+          d="M25.2686567,28.23300555024414C21.611940099999998,31.63165525024414,19,36.59891175024414,19,39.99756175024414L19,134.63688775024414C19,140.64987775024414,22.9179103,145.09426775024414,27.3582087,147.44717775024412L38.589552,151.89156775024412C41.201492,152.93730775024414,43.291044,151.36869775024414,43.291044,148.75434775024414L43.291044,60.91232675024414C43.291044,59.082286750244144,44.335819,58.036548750244144,45.64179,58.29798175024414C46.425373,58.29798175024414,46.94776,58.82085075024414,47.731342,59.605155750244144L122.95522,134.63688775024414C124.52238,136.20548775024415,126.61194,135.68261775024413,128.1791,134.37544775024412C129.74626,132.80684775024415,130.26864999999998,130.97679775024415,130.26864999999998,128.62387775024413L130.26864999999998,65.35671575024415C130.26864999999998,60.91232675024414,127.91791,58.036548750244144,122.17164,55.683637750244145L39.895521,25.35722506024414C34.410447,23.52718295024414,28.9253731,24.83435589024414,25.2686567,28.23300555024414Z" />
+        <path
+          d="M67.58208800263672,3.1352859C64.44775990263672,5.7496319,62.35820770263672,10.1940193,62.35820770263672,14.115539L62.35820770263672,16.46845L136.53730770263672,43.657646C140.19402270263672,44.964821,142.5447697026367,48.363468,142.5447697026367,52.023552L142.5447697026367,136.46693C142.5447697026367,139.34271,143.5895467026367,140.38846,146.20148470263672,140.12701C152.73133870263672,139.60414,158.99999270263672,134.37544,158.99999270263672,127.05528L158.99999270263672,40.520432C158.99999270263672,35.030304,156.12686170263672,31.893089,149.59700770263672,28.49444L77.50746070263672,1.8281129C73.32835670263671,0.25950538999999995,69.93283410263672,1.043809123,67.58208800263672,3.1352859Z" />
+        <path
+          d="M53.738804366992184,93.85308435740234C52.69402825699219,93.85308435740234,51.91044616699219,94.89882263740235,51.91044616699219,95.94456103740234L51.91044616699219,150.32295633740233C51.91044616699219,153.72160333740234,54.26119236699219,156.07451633740234,57.656714466992184,157.12025433740234L104.67163816699218,174.63636733740236C110.9402961669922,176.46641533740234,118.25373116699218,171.23772433740234,118.25373116699218,162.34894533740234L118.25373116699218,157.38168733740235C118.25373116699218,156.33594933740235,117.73133816699219,155.55164733740236,116.94775416699218,154.76734133740234L56.611938466992186,94.11451893740234C55.82835646699219,93.59164976340234,54.78358026699219,93.59164976340234,53.738804366992184,93.85308435740234Z" />
+      </svg>
       <div class="startup-progress" aria-hidden="true"></div>
     </div>
   </div>
