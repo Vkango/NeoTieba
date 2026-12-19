@@ -1,0 +1,23 @@
+[package]
+name = "neotieba-core"
+version = "0.1.0"
+edition = "2021"
+description = "Shared non-UI core logic for NeoTieba desktop app and server"
+license = "GPL-3.0-only"
+repository = "https://github.com/Vkango/NeoTieba"
+
+[dependencies]
+tieba-api = { path = "../tieba-api" }
+base64 = "0.22"
+http = "1.0"
+log = "0.4"
+memmap2 = "0.9"
+percent-encoding = "2"
+prost = "0.13.5"
+reqwest = { version = "0.12", features = ["json", "multipart", "socks"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+tar = "0.4"
+tokio = { version = "1", features = ["full"] }
+url = "2.5"

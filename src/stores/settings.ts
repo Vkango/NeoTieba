@@ -4,6 +4,7 @@ import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
+import { apiFetch, isTauri } from '@/core/platform';
 import { applyTheme as applyThemeMode, onSystemThemeChange, persistTheme, setAccentSource, setGlobalAccentPair, accentPairFromSeed, type AccentMode } from '@/styles/theme';
 import { extractAccentPair } from '@/utils/color-extract';
 import { HOTKEY_ACTION_MAP, type Combo } from '@/core/hotkeys';
@@ -168,7 +169,17 @@ export const useSettingsStore = defineStore('settings', () => {
     // 代理设置同步给 Rust：media 协议的图片下载在协议 handler 里发起，
     // 自定义 scheme 请求带不上每请求代理，只能由设置变化时推送。
     watch([useProxy, proxyUrl], () => {
-        try { void invoke('set_image_proxy', { proxyUrl: validateProxy(useProxy.value, proxyUrl.value) }); }
+        try {
+            const resolved = validateProxy(useProxy.value, proxyUrl.value);
+            if (isTauri) {
+                void invoke('set_image_proxy', { proxyUrl: resolved });
+            } else {
+                void apiFetch('/api/image-proxy', {
+                    method: 'POST',
+                    body: JSON.stringify({ proxyUrl: resolved ?? null }),
+                }).catch(() => {});
+            }
+        }
         catch { /* 无效代理输入时不推送，Rust 侧保留上一个可用值 */ }
     }, { immediate: true });
     const enableAutoSign = ref(false);
@@ -334,6 +345,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
 
     async function applyWallpaperEffect(effect: WallpaperEffect): Promise<void> {
+        if (!isTauri) return;
         await invoke('set_wallpaper_effect', { effect, dark: document.documentElement.classList.contains('dark') });
     }
     async function setWallpaperEffect(effect: WallpaperEffect): Promise<void> {

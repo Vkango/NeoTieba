@@ -15,7 +15,7 @@ name = "neotieba_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [workspace]
-members = ["crates/tieba-api"]
+members = ["crates/tieba-api", "crates/neotieba-core", "crates/neotieba-server"]
 resolver = "2"
 
 [build-dependencies]
@@ -23,6 +23,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tieba-api = { path = "crates/tieba-api" }
+neotieba-core = { path = "crates/neotieba-core" }
+neotieba-server = { path = "crates/neotieba-server" }
 tauri = { version = "2", features = ["protocol-asset", "devtools", "image-png", "image-ico", "macos-private-api"] }
 tauri-plugin-decorum = "1.1.1"
 tauri-plugin-opener = "2"

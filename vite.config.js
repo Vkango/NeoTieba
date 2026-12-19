@@ -12,6 +12,7 @@ if (!commit) { try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encod
 const builtAt = process.env.NEOTIEBA_BUILD_TIME || new Date().toISOString();
 const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
+  base: process.env.VITE_BASE || '/',
   define: { __APP_VERSION__: JSON.stringify(packageInfo.version), __BUILD_TIME__: JSON.stringify(builtAt), __BUILD_COMMIT__: JSON.stringify(commit) },
   plugins: [
     vue(),

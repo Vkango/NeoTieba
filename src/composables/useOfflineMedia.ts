@@ -6,9 +6,10 @@ export type OfflineMediaResolver = (url: string) => string;
 
 const ARCHIVE_URL_PREFIXES = ['http://archive.localhost/', 'https://archive.localhost/', 'archive://'];
 
-/** 判断 URL 是否指向本机 tar 归档（archive:// 协议及其 WebView2 映射形态）。 */
+/** 判断 URL 是否指向本机 tar 归档（archive:// 协议、WebView2 映射或服务端 /api/archive 媒体接口）。 */
 export function isArchiveUrl(url: string): boolean {
-    return ARCHIVE_URL_PREFIXES.some(prefix => url.startsWith(prefix));
+    return ARCHIVE_URL_PREFIXES.some(prefix => url.startsWith(prefix))
+        || /\/api\/archive\/\d+\/media\/[0-9a-f]+/i.test(url);
 }
 
 /**

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { isTauri } from '@/core/platform';
 import { hotkeyState } from '@/core/hotkeys';
 import RippleButton from './RippleButton.vue';
 
@@ -59,7 +60,11 @@ async function confirmOpen(): Promise<void> {
   if (!url) return;
   closeDialog();
   try {
-    await openUrl(url);
+    if (isTauri) {
+      await openUrl(url);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   } catch (error) {
     console.error('打开外部链接失败:', error);
     sendToast?.('无法打开系统浏览器，请重试', 3000);

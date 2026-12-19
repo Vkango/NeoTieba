@@ -2,6 +2,7 @@ import { getActivePinia } from 'pinia';
 import { useSettingsStore } from '@/stores/settings';
 import { validateProxy } from '@/utils/settings-policy';
 import { invoke } from '@tauri-apps/api/core';
+import { apiFetch, isTauri } from '@/core/platform';
 
 export interface RequestSchema {
     url: string;
@@ -26,8 +27,15 @@ export function resolveProxyUrl(proxyUrl?: string): string | undefined {
 }
 
 export async function httpRequest(schema: RequestSchema): Promise<ResponseSchema> {
+    const proxyUrl = resolveProxyUrl(schema.proxyUrl);
+    if (!isTauri) {
+        return apiFetch<ResponseSchema>('/api/request', {
+            method: 'POST',
+            body: JSON.stringify({ ...schema, proxy_url: proxyUrl }),
+        });
+    }
     return invoke<ResponseSchema>('http_request_command', {
-        request: { ...schema, proxyUrl: resolveProxyUrl(schema.proxyUrl) },
+        request: { ...schema, proxyUrl },
     });
 }
 
@@ -52,11 +60,27 @@ export async function httpJson<T = any>(schema: RequestSchema): Promise<T> {
 }
 
 export async function fetchImage(url: string): Promise<string> {
-    return invoke<string>('fetch_image_base64', { url, proxyUrl: resolveProxyUrl() });
+    const proxyUrl = resolveProxyUrl();
+    if (!isTauri) {
+        const res = await apiFetch<{ dataUrl: string }>('/api/image-base64', {
+            method: 'POST',
+            body: JSON.stringify({ url, proxyUrl }),
+        });
+        return res.dataUrl;
+    }
+    return invoke<string>('fetch_image_base64', { url, proxyUrl });
 }
 
 export async function probeConnection(): Promise<number> {
-    return invoke<number>('test_connection', { proxyUrl: resolveProxyUrl() });
+    const proxyUrl = resolveProxyUrl();
+    if (!isTauri) {
+        const res = await apiFetch<{ status: number }>('/api/probe', {
+            method: 'POST',
+            body: JSON.stringify({ proxyUrl }),
+        });
+        return res.status;
+    }
+    return invoke<number>('test_connection', { proxyUrl });
 }
 
 export type RequestOptions = Pick<RequestSchema, 'headers' | 'cookie' | 'proxyUrl'>;

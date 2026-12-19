@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
+    "build:pwa": "vue-tsc --noEmit && vite build --mode pwa",
     "preview": "vite preview",
     "tauri": "tauri",
     "test:settings": "node --test tests/*.test.mjs",

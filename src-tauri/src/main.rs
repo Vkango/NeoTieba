@@ -1,6 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod cookie_manager;
+mod embedded_server;
 mod file_io;
 mod protobuf_api;
 mod request;
@@ -13,6 +14,7 @@ use cookie_manager::{
     clear_cookies, delete_cookie, get_baidu_auth_cookies, get_cookie, get_cookies,
     get_cookies_string, set_cookie,
 };
+use embedded_server::{server_start, server_status, server_stop, EmbeddedServerState};
 use file_io::{copy_file_to_install_dir, read_file, read_file_bytes, write_file};
 use request::{fetch_image, fetch_media_image, http_request, test_connection, RequestSchema};
 use thread_archive::{
@@ -506,6 +508,7 @@ fn main() {
         .plugin(tauri_plugin_clipboard_x::init())
         .plugin(tauri_plugin_opener::init())
         .manage(SaveJobs::default())
+        .manage(EmbeddedServerState::default())
         .manage(window_state::WindowStateManager::default());
 
     // decorum's macOS traffic-light positioning currently dereferences a
@@ -569,7 +572,10 @@ fn main() {
             archive_import,
             thread_save_start,
             thread_save_cancel,
-            thread_save_status
+            thread_save_status,
+            server_start,
+            server_stop,
+            server_status
         ])
         .setup(|app| {
             let window = app.get_webview_window("main").unwrap();

@@ -41,6 +41,7 @@ declare module 'vue' {
     Reply: typeof import('./components/thread/Reply.vue')['default']
     RippleButton: typeof import('./components/common/RippleButton.vue')['default']
     RippleButtonWithIcon: typeof import('./components/common/RippleButtonWithIcon.vue')['default']
+    ServerConnectModal: typeof import('./components/common/ServerConnectModal.vue')['default']
     SubPost: typeof import('./components/thread/SubPost.vue')['default']
     SubPostView: typeof import('./components/thread/SubPostView.vue')['default']
     TabInfo: typeof import('./components/layout/TabInfo.vue')['default']

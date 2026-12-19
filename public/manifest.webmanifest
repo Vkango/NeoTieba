@@ -1,0 +1,17 @@
+{
+  "name": "NeoTieba",
+  "short_name": "NeoTieba",
+  "description": "非官方百度贴吧客户端（PWA + Rust 服务端）",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#171c20",
+  "theme_color": "#171c20",
+  "icons": [
+    {
+      "src": "./app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

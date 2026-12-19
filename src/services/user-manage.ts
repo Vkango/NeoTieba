@@ -1,5 +1,5 @@
 import CryptoJS from 'crypto-js';
-import { invoke } from '@tauri-apps/api/core';
+import { read_file, write_file } from '@/core/file-io';
 
 const USER_FILE_NAME = 'data/user_rec.json';
 const ENCRYPTION_KEY = 'neotieba-internal-secure-key-v1';   // TODO: 更安全的密钥管理方案
@@ -48,7 +48,7 @@ function normalizeUserList(value: unknown): User[] {
 export async function getUserList(): Promise<User[]> {
     try {
         try {
-            const content = await invoke<string>('read_file', { relativePath: USER_FILE_NAME });
+            const content = await read_file(USER_FILE_NAME);
             if (!content) return [];
 
             try {
@@ -91,7 +91,7 @@ async function saveUserList(user_list: User[]): Promise<void> {
     try {
         const jsonStr = JSON.stringify(user_list, null, 2);
         const encrypted = encrypt(jsonStr);
-        await invoke('write_file', { relativePath: USER_FILE_NAME, content: encrypted });
+        await write_file(USER_FILE_NAME, encrypted);
     } catch (e) {
         console.error('Failed to save user list:', e);
         throw e;

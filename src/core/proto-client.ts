@@ -1,6 +1,7 @@
 import type { ProtoEndpointId } from '@/api/proto-endpoints';
 import { resolveProxyUrl, type RequestOptions } from '@/core/request';
 import { invoke } from '@tauri-apps/api/core';
+import { apiFetch, isTauri } from '@/core/platform';
 
 export interface ProtoCallOptions extends RequestOptions {
     bduss?: string;
@@ -29,10 +30,22 @@ export async function callProtoEndpoint<TRequest extends object, TResponse>(
     requestData: TRequest,
     options: ProtoCallOptions = {}
 ): Promise<TResponse> {
+    const proxyUrl = resolveProxyUrl(options.proxyUrl);
+    if (!isTauri) {
+        return apiFetch<TResponse>(`/api/proto/${encodeURIComponent(endpointId)}`, {
+            method: 'POST',
+            body: JSON.stringify({
+                request: requestData,
+                proxyUrl,
+                bduss: options.bduss,
+                stoken: options.stoken,
+            }),
+        });
+    }
     return await invoke<TResponse>('protobuf_call', {
         endpoint: endpointId,
         request: requestData,
-        proxyUrl: resolveProxyUrl(options.proxyUrl),
+        proxyUrl,
         bduss: options.bduss,
         stoken: options.stoken,
     });

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { isTauri } from '@/core/platform';
 import { ref } from 'vue';
 import { seedToAccentPair, type AccentPair } from '@/utils/color-extract';
 
@@ -119,8 +120,10 @@ export function applyTheme(mode: ThemeMode): void {
     const dark = isDarkMode(mode);
     document.documentElement.classList.toggle('dark', dark);
     refreshAccentColor();
-    void invoke('set_window_dark_mode', { dark }).catch(() => {
-    });
+    if (isTauri) {
+        void invoke('set_window_dark_mode', { dark }).catch(() => {
+        });
+    }
 }
 
 export function persistTheme(mode: ThemeMode): void {

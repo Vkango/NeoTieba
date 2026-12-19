@@ -36,6 +36,7 @@ import { useHotkeys } from '@/composables/useHotkeys';
 import { useSplitDragOverlay } from '@/composables/useSplitDragOverlay';
 import { hotkeyState } from '@/core/hotkeys';
 import ExternalLinkDialog from '@/components/common/ExternalLinkDialog.vue';
+import ServerConnectModal from '@/components/common/ServerConnectModal.vue';
 import ImageHoverPreview from '@/components/common/ImageHoverPreview.vue';
 import ContextMenu from '@/components/ui/ContextMenu.vue';
 import CollectionRail from '@/components/layout/CollectionRail.vue';
@@ -1206,6 +1207,7 @@ onMounted(async (): Promise<void> => {
       <ContextMenu />
     </Teleport>
     <ExternalLinkDialog @openThread="openThread" />
+    <ServerConnectModal />
     <UserManageCard :visible="showUserManage" @close="showUserManage = false" @qrLogin="showUserManage = false"
       @userChanged="handleUserChanged" />
   </div>

@@ -56,15 +56,48 @@ export function upgradeToHttps(value: string): string {
 // untouched. The encoded target goes in the path; retries may append `?r=1`
 // to bust the WebView cache.
 const IS_WINDOWS = typeof navigator !== 'undefined' && /windows/i.test(navigator.userAgent);
+const IS_WEB_BROWSER = typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window);
+
+function getWebServerBase(): string {
+ try {
+  const stored = (localStorage.getItem('neotieba.serverUrl') || '').trim().replace(/\/+$/, '');
+  if (stored) return stored;
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'tieba.vkango.top' || host.endsWith('.github.io')) return '';
+  return window.location.origin.replace(/\/+$/, '');
+ } catch {
+  return '';
+ }
+}
+
+function getWebServerToken(): string {
+ try {
+  return (localStorage.getItem('neotieba.serverToken') || '').trim();
+ } catch {
+  return '';
+ }
+}
 
 export function toMediaUrl(value: string): string {
  const url = normalizeMediaUrl(value);
- return /^https?:\/\//.test(url) && !/^https?:\/\/(archive|media)\.localhost\//.test(url)
-  ? `${IS_WINDOWS ? 'http://media.localhost' : 'media://localhost'}/${encodeURIComponent(url)}`
-  : url;
+ if (!/^https?:\/\//.test(url) || /^https?:\/\/(archive|media)\.localhost\//.test(url) || isMediaUrl(url)) {
+  return url;
+ }
+ if (IS_WEB_BROWSER) {
+  const base = getWebServerBase();
+  if (!base) return url;
+  const parsed = new URL('/api/media', base);
+  parsed.searchParams.set('url', url);
+  const token = getWebServerToken();
+  if (token) parsed.searchParams.set('token', token);
+  return parsed.toString();
+ }
+ return `${IS_WINDOWS ? 'http://media.localhost' : 'media://localhost'}/${encodeURIComponent(url)}`;
 }
 
-/** 判断 URL 是否指向本机 media 协议（含 WebView2 的 http://media.localhost/ 映射形态）。 */
+/** 判断 URL 是否指向本机 media 协议（含 WebView2 映射及服务端 /api/media 代理形态）。 */
 export function isMediaUrl(value: string): boolean {
- return value.startsWith('media://') || /^https?:\/\/media\.localhost\//.test(value);
+ return value.startsWith('media://')
+  || /^https?:\/\/media\.localhost\//.test(value)
+  || value.includes('/api/media?');
 }

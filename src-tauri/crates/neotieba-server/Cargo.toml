@@ -1,0 +1,29 @@
+[package]
+name = "neotieba-server"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight self-hosted HTTP server for NeoTieba PWA"
+license = "AGPL-3.0-only"
+repository = "https://github.com/Vkango/NeoTieba"
+
+[lib]
+name = "neotieba_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "neotieba-server"
+path = "src/main.rs"
+
+[dependencies]
+neotieba-core = { path = "../neotieba-core" }
+axum = "0.8"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+toml = "0.8"
+tower-http = { version = "0.6", features = ["cors", "fs", "trace"] }
+log = "0.4"
+env_logger = "0.11"
+uuid = { version = "1", features = ["v4"] }

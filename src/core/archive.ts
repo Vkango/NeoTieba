@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { apiFetch, isTauri, resolveServerArchiveMediaUrl } from '@/core/platform';
 
 export interface ThreadArchiveMeta {
     tid: string;
@@ -125,6 +126,9 @@ const IS_WINDOWS = typeof navigator !== 'undefined' && navigator.userAgent.inclu
 
 export function archiveMediaUrl(tid: string | number, url: string): string {
     const hash = sha1Hex(url);
+    if (!isTauri) {
+        return resolveServerArchiveMediaUrl(tid, hash);
+    }
     return IS_WINDOWS
         ? `http://archive.localhost/${tid}/media/${hash}`
         : `archive://${tid}/media/${hash}`;
@@ -135,58 +139,111 @@ export function archiveMediaUrl(tid: string | number, url: string): string {
 // ---------------------------------------------------------------------------
 
 export function archiveReadMeta(tid: string | number): Promise<ArchiveSummary | null> {
+    if (!isTauri) {
+        return apiFetch<ArchiveSummary | null>(`/api/archive/${encodeURIComponent(String(tid))}`);
+    }
     return invoke<ArchiveSummary | null>('archive_read_meta', { tid: String(tid) });
 }
 
-export function archiveReadPage(
+export async function archiveReadPage(
     tid: string | number,
     page: number,
     onlyAuthor: boolean
 ): Promise<string> {
+    if (!isTauri) {
+        const data = await apiFetch<unknown>(
+            `/api/archive/${encodeURIComponent(String(tid))}/page/${page}`,
+            {},
+            { onlyAuthor }
+        );
+        return typeof data === 'string' ? data : JSON.stringify(data);
+    }
     return invoke<string>('archive_read_page', { tid: String(tid), page, onlyAuthor });
 }
 
 export function archiveList(): Promise<ArchiveSummary[]> {
+    if (!isTauri) {
+        return apiFetch<ArchiveSummary[]>('/api/archive');
+    }
     return invoke<ArchiveSummary[]>('archive_list');
 }
 
-export function archiveGetDir(): Promise<string> {
+export async function archiveGetDir(): Promise<string> {
+    if (!isTauri) {
+        const res = await apiFetch<{ dir: string }>('/api/archive/dir');
+        return res.dir;
+    }
     return invoke<string>('archive_get_dir');
 }
 
 export function archiveSetDir(path: string): Promise<string> {
+    if (!isTauri) {
+        return Promise.reject(new Error('Web 模式下不支持修改服务端归档目录'));
+    }
     return invoke<string>('archive_set_dir', { path });
 }
 
 export function archiveImport(paths: string[]): Promise<ArchiveSummary[]> {
+    if (!isTauri) {
+        return Promise.reject(new Error('Web 模式下暂不支持从本地路径导入归档'));
+    }
     return invoke<ArchiveSummary[]>('archive_import', { paths });
 }
 
-export function archiveDelete(tid: string | number): Promise<void> {
+export async function archiveDelete(tid: string | number): Promise<void> {
+    if (!isTauri) {
+        await apiFetch(`/api/archive/${encodeURIComponent(String(tid))}`, { method: 'DELETE' });
+        return;
+    }
     return invoke<void>('archive_delete', { tid: String(tid) });
 }
 
-export function threadSaveStart(
+export async function threadSaveStart(
     tid: string | number,
     options: ThreadSaveOptions,
     bduss: string,
     stoken: string,
     proxyUrl?: string
 ): Promise<void> {
+    const mergedOptions = { maxMediaBytes: 100 * 1024 * 1024, ...options };
+    if (!isTauri) {
+        await apiFetch(`/api/archive/${encodeURIComponent(String(tid))}/save`, {
+            method: 'POST',
+            body: JSON.stringify({
+                options: mergedOptions,
+                bduss: bduss || null,
+                stoken: stoken || null,
+                proxyUrl: proxyUrl || null,
+            }),
+        });
+        return;
+    }
     return invoke<void>('thread_save_start', {
         tid: String(tid),
-        options: { maxMediaBytes: 100 * 1024 * 1024, ...options },
+        options: mergedOptions,
         bduss: bduss || null,
         stoken: stoken || null,
         proxyUrl: proxyUrl || null,
     });
 }
 
-export function threadSaveCancel(tid: string | number): Promise<void> {
+export async function threadSaveCancel(tid: string | number): Promise<void> {
+    if (!isTauri) {
+        await apiFetch(`/api/archive/${encodeURIComponent(String(tid))}/save/cancel`, {
+            method: 'POST',
+        });
+        return;
+    }
     return invoke<void>('thread_save_cancel', { tid: String(tid) });
 }
 
-export function threadSaveStatus(tid: string | number): Promise<boolean> {
+export async function threadSaveStatus(tid: string | number): Promise<boolean> {
+    if (!isTauri) {
+        const res = await apiFetch<{ running: boolean }>(
+            `/api/archive/${encodeURIComponent(String(tid))}/save/status`
+        );
+        return Boolean(res?.running);
+    }
     return invoke<boolean>('thread_save_status', { tid: String(tid) });
 }
 
@@ -197,11 +254,15 @@ export async function archiveViewSubPost(
     pid: string | number,
     page: number
 ): Promise<Record<string, any>> {
-    const raw = JSON.parse(await invoke<string>('archive_read_floor', {
-        tid: String(tid),
-        pid: String(pid),
-        pn: page,
-    }));
+    const raw = isTauri
+        ? JSON.parse(await invoke<string>('archive_read_floor', {
+            tid: String(tid),
+            pid: String(pid),
+            pn: page,
+        }))
+        : await apiFetch<Record<string, any>>(
+            `/api/archive/${encodeURIComponent(String(tid))}/floor/${encodeURIComponent(String(pid))}/${page}`
+        );
     const data = raw?.data ?? raw;
     const subpostList: any[] = data.subpost_list ?? [];
     return {

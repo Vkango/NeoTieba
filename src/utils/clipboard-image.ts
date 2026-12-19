@@ -1,6 +1,7 @@
 import { writeImage } from 'tauri-plugin-clipboard-x-api';
 import { writeFile, remove } from '@tauri-apps/plugin-fs';
 import { tempDir, join } from '@tauri-apps/api/path';
+import { isTauri } from '@/core/platform';
 import { fetchImage } from '@/core/request';
 import { isMediaUrl, normalizeMediaUrl } from '@/utils/settings-policy';
 import { isArchiveUrl } from '@/composables/useOfflineMedia';
@@ -103,6 +104,9 @@ export async function copyImageToClipboard(src: string): Promise<void> {
         } catch (error) {
             console.warn('Web 剪贴板 API 写入失败，降级 clipboard-x:', error);
         }
+    }
+    if (!isTauri) {
+        throw new Error('当前浏览器不支持写入图片到剪贴板');
     }
     await copyViaTempFile(pngDataUrl);
 }
