@@ -4,11 +4,12 @@ import { useApiStore, useSettingsStore, useUserStore } from '@/stores';
 import { useTabStore } from '@/stores/tabs';
 import Container from '@/components/common/Container.vue';
 import { getCurrentUser } from '@/services/user-manage';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { UnlistenFn } from '@tauri-apps/api/event';
 import {
     archiveMediaUrl,
     archiveReadMeta,
     archiveReadPage,
+    subscribeSaveProgress,
     threadSaveStart,
     threadSaveStatus,
     type ArchiveSummary,
@@ -768,7 +769,7 @@ onMounted(async () => {
     });
     viewObserver.observe(viewElement.value);
   }
-  unlistenSave = await listen<ThreadSaveProgress>('thread-save-progress', event => handleSaveEvent(event.payload));
+  unlistenSave = await subscribeSaveProgress(String(props.tid), handleSaveEvent);
   if (props.local) {
     await refreshArchiveMeta();
     isSaving.value = await threadSaveStatus(String(props.tid)).catch(() => false);

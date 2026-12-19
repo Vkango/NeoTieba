@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, inject, provide, type Ref } from 'vue';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { isTauri } from '@/core/platform';
 import { PAGE_TAB_KEY } from '@/composables/useOpenedThreadHighlight';
 import { getCurrentUserBduss, getCurrentUserOrNull, type User } from '@/services/user-manage';
 import { useApiStore, useUserStore, useSettingsStore } from '@/stores';
@@ -98,7 +99,9 @@ const subOpen = computed(() => isNarrow.value && messagesOpen.value);
 watch(isNarrow, narrow => { if (!narrow) messagesOpen.value = false; });
 
 const openServiceCenter = (): void => {
-  void openUrl('https://tieba.baidu.com/mo/q/hybrid-main-service/uegServiceCenter');
+  const url = 'https://tieba.baidu.com/mo/q/hybrid-main-service/uegServiceCenter';
+  if (isTauri) void openUrl(url);
+  else window.open(url, '_blank', 'noopener,noreferrer');
 };
 
 interface MyEntry { id: string; icon: string; label: string; sub?: boolean; action: () => void }

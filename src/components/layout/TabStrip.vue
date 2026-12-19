@@ -52,6 +52,7 @@ import { getTabLink } from '@/utils/tab-link';
 import { tabToCollectionPayload } from '@/utils/collection-capture';
 import { toMediaUrl } from '@/utils/settings-policy';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { isTauri } from '@/core/platform';
 import { errorService } from '@/core/error-service';
 import { beginSplitDrag, endSplitDrag } from '@/composables/useSplitDragOverlay';
 
@@ -478,7 +479,9 @@ function closePane(): void {
 
 async function copyTabLink(tab: TabItem): Promise<void> {
   try {
-    await writeText(getTabLink(tab));
+    const link = getTabLink(tab);
+    if (isTauri) await writeText(link);
+    else await navigator.clipboard.writeText(link);
   } catch (error) {
     errorService.handleError(error, '复制标签链接');
   }

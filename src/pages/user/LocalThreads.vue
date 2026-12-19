@@ -3,11 +3,13 @@ import { computed, inject, onActivated, onBeforeUnmount, onMounted, ref, type Re
 import Container from '@/components/common/Container.vue';
 import RemoteImage from '@/components/common/RemoteImage.vue';
 import ThreadSaveDialog from '@/components/common/ThreadSaveDialog.vue';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { UnlistenFn } from '@tauri-apps/api/event';
+import { isTauri } from '@/core/platform';
 import {
   archiveDelete,
   archiveImport,
   archiveList,
+  subscribeSaveProgress,
   threadSaveCancel,
   threadSaveStart,
   threadSaveStatus,
@@ -104,6 +106,10 @@ const refresh = async (): Promise<void> => {
 };
 
 const importArchives = async (): Promise<void> => {
+  if (!isTauri) {
+    sendToast?.('Web 模式下不支持从本地路径导入归档', 2500);
+    return;
+  }
   try {
     const selected = await openDialog({
       multiple: true,
@@ -195,7 +201,7 @@ const handleSaveEvent = (payload: ThreadSaveProgress): void => {
 
 onMounted(async (): Promise<void> => {
   updateTabMeta?.({ key: props.key_, title: '归档', icon: '/assets/inbox.svg', icon_invert: true });
-  unlistenSave = await listen<ThreadSaveProgress>('thread-save-progress', event => handleSaveEvent(event.payload));
+  unlistenSave = await subscribeSaveProgress('all', handleSaveEvent);
   await refresh();
 });
 

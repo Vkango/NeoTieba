@@ -12,6 +12,17 @@ import type { MediaKind } from '@/utils/settings-policy';
 import { probeConnection } from '@/core/request';
 import { connectionMessage } from '@/utils/settings-policy';
 import { invoke } from '@tauri-apps/api/core';
+import {
+  apiFetch,
+  checkServerHealth,
+  getServerToken,
+  getServerUrl,
+  isPublicPagesOrigin,
+  isTauri,
+  setServerToken,
+  setServerUrl,
+} from '@/core/platform';
+import { archiveGetDir } from '@/core/archive';
 import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 import { appLogDir } from '@tauri-apps/api/path';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
@@ -60,7 +71,7 @@ const wallpaperEffectOptions = isMacOS
 const systemFonts = ref<Array<{ label: string; value: string }>>(GLOBAL_FONT_OPTIONS);
 const systemFontsLoaded = ref(false);
 const loadSystemFonts = async (): Promise<void> => {
-  if (systemFontsLoaded.value) return;
+  if (systemFontsLoaded.value || !isTauri) return;
   systemFontsLoaded.value = true;
   try {
     const families: string[] = await invoke('list_system_fonts');
@@ -80,10 +91,60 @@ const currentPage = ref<number>(0);
 const generalSettingItems: MenuSettingItem[] = [
   { title: '显示', icon: '/assets/personalize.svg', id: 0 },
   { title: '网络', icon: '/assets/network_check.svg', id: 1 },
+  ...(!isTauri ? [{ title: '服务器', icon: '/assets/network_check.svg', id: 10 }] : []),
   { title: '保存', icon: '/assets/inbox.svg', id: 8 },
   { title: '快捷键', icon: '/assets/list.svg', id: 9 },
   { title: '关于', icon: '/assets/info.svg', id: 2 },
 ];
+
+// PWA / Web 端服务器连接设置
+const pwaServerUrl = ref(getServerUrl());
+const pwaServerToken = ref(getServerToken());
+const pwaServerTesting = ref(false);
+const pwaServerStatus = ref('');
+const pwaServerError = ref('');
+
+const savePwaServerSettings = async (): Promise<void> => {
+  pwaServerError.value = '';
+  pwaServerStatus.value = '';
+  const url = pwaServerUrl.value.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url)) {
+    pwaServerError.value = '请输入以 https:// 或 http:// 开头的服务器地址';
+    return;
+  }
+  pwaServerTesting.value = true;
+  try {
+    const health = await checkServerHealth(url);
+    setServerUrl(url);
+    setServerToken(pwaServerToken.value);
+    if (health.authRequired) {
+      if (!pwaServerToken.value.trim()) {
+        pwaServerError.value = '该服务器需要填写访问密码 / Token';
+        return;
+      }
+      await apiFetch('/api/archive');
+    }
+    pwaServerUrl.value = url;
+    pwaServerStatus.value = `连接成功：${health.name} v${health.version}`;
+    sendToast?.('服务器设置已保存并连接成功', 2500);
+  } catch (err) {
+    pwaServerError.value = err instanceof Error ? err.message : '连接服务器失败';
+  } finally {
+    pwaServerTesting.value = false;
+  }
+};
+
+const resetPwaServerToOrigin = (): void => {
+  pwaServerError.value = '';
+  pwaServerStatus.value = '';
+  if (isPublicPagesOrigin()) {
+    pwaServerError.value = '当前处于公网静态站点，无法使用同源后端，请手动填写服务器地址';
+    return;
+  }
+  setServerUrl('');
+  pwaServerUrl.value = getServerUrl();
+  pwaServerStatus.value = '已重置为当前同源地址';
+};
 const pluginSettings: MenuSettingItem[] = [];
 type DisplaySubPageId = 'content-display' | 'appearance' | 'interaction';
 interface DisplaySubPage {
@@ -143,7 +204,10 @@ async function openAboutItem(title: string) {
       return;
     }
     const urls: Record<string, string> = { '更新历史': 'https://github.com/Vkango/NeoTieba/releases', '联系': 'https://github.com/Vkango/NeoTieba', '作者': 'https://github.com/Vkango', '查看发布 / 下载': latestReleaseUrl.value };
-    if (urls[title]) await openUrl(urls[title]);
+    if (urls[title]) {
+      if (isTauri) await openUrl(urls[title]);
+      else window.open(urls[title], '_blank', 'noopener,noreferrer');
+    }
   } catch (error) { sendToast?.(String(error), 3000); }
 }
 
@@ -320,7 +384,7 @@ const currentUser: ComputedRef<User | null> = computed(() => userStore.currentUs
 // 生命周期钩子
 onMounted(async (): Promise<void> => {
   await userStore.loadUsers();
-  void invoke<string>('archive_get_dir').then(path => { archiveDir.value = path; }).catch(() => undefined);
+  void archiveGetDir().then(path => { archiveDir.value = path; }).catch(() => undefined);
   void loadSystemFonts();
   updateTabMeta?.({ key: props.key_, title: "设置", icon: "/assets/settings.svg", icon_invert: true });
 });
@@ -414,6 +478,10 @@ const handleSettingAction = (setting: SettingItem): void => {
 
 const chooseArchiveDir = async (): Promise<void> => {
   if (archiveDirBusy.value) return;
+  if (!isTauri) {
+    sendToast?.('Web 模式下不支持修改服务端归档目录', 2500);
+    return;
+  }
   try {
     const selected = await openDialog({ directory: true, multiple: false, title: '选择归档保存目录' });
     const path = Array.isArray(selected) ? selected[0] : selected;
@@ -427,12 +495,20 @@ const chooseArchiveDir = async (): Promise<void> => {
 };
 
 const openDevTools = (): void => {
+  if (!isTauri) {
+    sendToast?.('请使用浏览器快捷键打开开发者工具（F12）', 2500);
+    return;
+  }
   invoke('toggle_devtools').catch((error) => {
     sendToast?.(`打开开发者工具失败：${String(error)}`, 3000);
   });
 };
 
 const openLogDir = async (): Promise<void> => {
+  if (!isTauri) {
+    sendToast?.('Web 模式下无本地日志目录', 2500);
+    return;
+  }
   try {
     await openPath(await appLogDir());
   } catch (error) {
@@ -635,6 +711,37 @@ const onScroll = (_target: HTMLElement): void => {
                 @update:value="updateSetting(setting.id, $event)" :options="'options' in setting ? setting.options : []"
                 :placeholder="'placeholder' in setting ? setting.placeholder : undefined"
                 @click="handleSettingAction(setting)" />
+            </div>
+          </div>
+
+          <!-- PWA 服务器设置 -->
+          <div v-if="currentPage === 10 && !isTauri" class="settings-content">
+            <div style="display: flex; text-align: left; gap: 10px; align-items: center; margin-bottom: 20px;">
+              <div style="font-size: 22px; font-weight: bold;">服务器</div>
+            </div>
+            <div class="setting-section">
+              <div class="setting-group">
+                <div class="setting-group-label">连接配置</div>
+                <Item icon="dns" title="服务器地址"
+                  desc="自建 neotieba-server 的 HTTPS 或局域网地址"
+                  type="input" input-type="url" :value="pwaServerUrl"
+                  placeholder="https://tieba-server.example.com"
+                  @update:value="pwaServerUrl = String($event)" />
+                <Item icon="key" title="访问密码 / Token"
+                  desc="若服务端未开启鉴权可留空"
+                  type="input" input-type="password" :value="pwaServerToken"
+                  placeholder="输入 Token"
+                  @update:value="pwaServerToken = String($event)" />
+              </div>
+              <div class="setting-group">
+                <div class="setting-group-label">操作</div>
+                <Item icon="network_check" :title="pwaServerTesting ? '正在测试…' : '测试并保存'"
+                  :desc="pwaServerError || pwaServerStatus || '验证连通性与 Token 后保存到本地'"
+                  type="button" @click="savePwaServerSettings" />
+                <Item v-if="!isPublicPagesOrigin()" icon="restore" title="重置为同源地址"
+                  desc="内网或 Docker 直连时自动使用当前站点地址"
+                  type="button" @click="resetPwaServerToOrigin" />
+              </div>
             </div>
           </div>
 

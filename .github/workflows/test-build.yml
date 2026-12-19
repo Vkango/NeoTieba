@@ -11,6 +11,91 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
+  build-pwa:
+    name: Test PWA build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build PWA
+        env:
+          VITE_BASE: /
+        run: pnpm build:pwa
+
+  build-server:
+    name: Test server build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: neotieba-server.exe
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: neotieba-server
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            bin: neotieba-server
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bin: neotieba-server
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            bin: neotieba-server
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libssl-dev
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          key: test-server-${{ matrix.target }}
+
+      - name: Build neotieba-server
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml -p neotieba-server --target ${{ matrix.target }}
+
+      - name: Package server binary
+        shell: bash
+        run: |
+          mkdir -p dist-server
+          cp "src-tauri/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-server/neotieba-server-${{ matrix.target }}${EXT}"
+        env:
+          EXT: ${{ runner.os == 'Windows' && '.exe' || '' }}
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.target }}
+          path: dist-server/*
+          if-no-files-found: error
+
   test:
     strategy:
       fail-fast: false

@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { isTauri } from '@/core/platform';
 import { describeReport, formatReport, type ErrorReport as ErrorReportModel } from '@/core/error-service';
 
 const props = defineProps<{
@@ -30,7 +31,9 @@ const summary = computed((): string => describeReport(props.report));
 
 const copyReport = async (): Promise<void> => {
     try {
-        await writeText(formatReport(props.report));
+        const text = formatReport(props.report);
+        if (isTauri) await writeText(text);
+        else await navigator.clipboard.writeText(text);
         copied.value = true;
         setTimeout(() => { copied.value = false; }, 2000);
     } catch (e) {

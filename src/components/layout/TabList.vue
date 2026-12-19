@@ -44,6 +44,7 @@ import { useTabStore } from '@/stores/tabs';
 import { useCollectionStore, DEFAULT_GROUP_ID } from '@/stores/collection';
 import { computed, inject } from 'vue';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { isTauri } from '@/core/platform';
 import { errorService } from '@/core/error-service';
 import { getTabLink } from '@/utils/tab-link';
 import { tabToCollectionPayload } from '@/utils/collection-capture';
@@ -82,7 +83,9 @@ async function copyCurrentTabLink(): Promise<void> {
   const tab = currentTab.value;
   if (!tab) return;
   try {
-    await writeText(getTabLink(tab));
+    const link = getTabLink(tab);
+    if (isTauri) await writeText(link);
+    else await navigator.clipboard.writeText(link);
   } catch (error) {
     errorService.handleError(error, '复制标签链接');
   }

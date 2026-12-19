@@ -20,7 +20,7 @@
           </option>
         </select>
 
-        <input v-else-if="type === 'input'" class="input" :value="String(value ?? '')" :placeholder="placeholder"
+        <input v-else-if="type === 'input'" class="input" :type="inputType" :value="String(value ?? '')" :placeholder="placeholder"
           @input="handleInput">
 
         <input v-else-if="type === 'color'" type="color" class="color" :value="String(value ?? '#000000')"
@@ -57,6 +57,7 @@ const props = withDefaults(defineProps<{
   value?: string | boolean | number;
   options?: SelectOption[];
   placeholder?: string;
+  inputType?: 'text' | 'password' | 'url';
   min?: number;
   max?: number;
   step?: number;
@@ -67,6 +68,7 @@ const props = withDefaults(defineProps<{
   value: '',
   options: () => [],
   placeholder: '',
+  inputType: 'text',
   min: 0,
   max: 100,
   step: 1,

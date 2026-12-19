@@ -185,6 +185,7 @@ import { getUserList, removeUser as removeUserService, switchUser as switchUserS
 import { useApiStore } from '@/stores';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { isTauri } from '@/core/platform';
 import Tip from '@/components/notification/Tip.vue';
 
 const sendNotification = inject<any>('sendNotification');
@@ -499,6 +500,8 @@ let unlistenBrowserClosed: (() => void) | null = null;
 // 初始加载和事件监听
 onMounted(async () => {
     await loadUsers();
+
+    if (!isTauri) return;
 
     // 监听浏览器登录成功事件
     unlistenBrowserLogin = await listen('browser-login-cookies', (event) => {

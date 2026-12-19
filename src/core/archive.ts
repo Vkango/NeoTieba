@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import { apiFetch, isTauri, resolveServerArchiveMediaUrl } from '@/core/platform';
+import { listen } from '@tauri-apps/api/event';
+import { apiFetch, buildApiUrl, getServerToken, isTauri, resolveServerArchiveMediaUrl } from '@/core/platform';
 
 export interface ThreadArchiveMeta {
     tid: string;
@@ -138,7 +139,29 @@ export function archiveMediaUrl(tid: string | number, url: string): string {
 // Command wrappers
 // ---------------------------------------------------------------------------
 
-export function archiveReadMeta(tid: string | number): Promise<ArchiveSummary | null> {
+export async function subscribeSaveProgress(
+    tid: string | number | 'all',
+    handler: (progress: ThreadSaveProgress) => void
+): Promise<() => void> {
+    if (isTauri) {
+        return listen<ThreadSaveProgress>('thread-save-progress', event => handler(event.payload));
+    }
+    try {
+        const token = getServerToken();
+        const url = buildApiUrl(`/api/archive/${encodeURIComponent(String(tid))}/save/events`, token ? { token } : undefined);
+        const es = new EventSource(url);
+        es.onmessage = event => {
+            try {
+                handler(JSON.parse(event.data) as ThreadSaveProgress);
+            } catch { /* ignore malformed events */ }
+        };
+        return () => es.close();
+    } catch {
+        return () => undefined;
+    }
+}
+
+export async function archiveReadMeta(tid: string | number): Promise<ArchiveSummary | null> {
     if (!isTauri) {
         return apiFetch<ArchiveSummary | null>(`/api/archive/${encodeURIComponent(String(tid))}`);
     }
