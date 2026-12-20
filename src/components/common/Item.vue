@@ -2,7 +2,8 @@
   <RippleButton id="RippleButton" @click="emit('click')" :aria-expanded="expandable ? expanded : undefined" style="background-color: rgba(var(--text-color), 0.05);">
     <div class="item-content">
       <div class="item-icon">
-        <span class="material-symbols-outlined">{{ icon }}</span>
+        <img v-if="avatar" :src="avatar" :alt="title" class="item-avatar">
+        <span v-else class="material-symbols-outlined">{{ icon }}</span>
       </div>
       <div class="item-text">
         <div class="ripple-button-title">{{ title }}</div>
@@ -51,6 +52,7 @@ type SelectOption = string | { label: string; value: string };
 
 const props = withDefaults(defineProps<{
   icon: string;
+  avatar?: string;
   title: string;
   desc: string;
   type?: ItemType;
@@ -74,6 +76,7 @@ const props = withDefaults(defineProps<{
   step: 1,
   expandable: false,
   expanded: false,
+  avatar: '',
 });
 
 const emit = defineEmits<{
@@ -255,5 +258,13 @@ function handleSlider(value: number) {
     width: 100%;
     min-width: 0;
   }
+}
+
+.item-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
 }
 </style>

@@ -184,15 +184,59 @@ const selectCategory = (id: number): void => {
 };
 watch(isNarrow, narrow => { if (!narrow) narrowOpen.value = false; });
 
+const acknowledgementItems: Array<{ title: string; desc: string; url: string; icon: string; avatar?: string }> = [
+  { title: '@HuanCheng65', icon: 'person', avatar: '/assets/HuanCheng65.png', desc: 'TiebaLite 为 NeoTieba 灵感来源, 并在项目初期提供了协议参考 · HuanCheng65/TiebaLite', url: 'https://github.com/HuanCheng65' },
+  { title: '@n0099', icon: 'person', avatar: '/assets/n0099.png', desc: '提供了 Tieba Protobuf 文件 · n0099/tbclient.protobuf', url: 'https://github.com/n0099' },
+  { title: '@lumina37', icon: 'person', avatar: '/assets/lumina37.png', desc: '提供 Protobuf 协议的 Python 实现 · lumina37/aiotieba', url: 'https://github.com/lumina37' },
+  { title: '@clb-128258', icon: 'person', avatar: '/assets/clb-128258.png', desc: '提供协议调用, 并感谢其对协议和实现的相关问题解答 · clb-128258/TiebaDesktop', url: 'https://github.com/clb-128258' },
+  { title: 'NeoTieba Contributors', icon: 'people', avatar: '/assets/app-icon.svg', desc: '感谢所有贡献者与协助开发的 AI Agent', url: 'https://github.com/Vkango/NeoTieba/graphs/contributors' },
+];
+const supportLibraries: Array<{ name: string; url: string }> = [
+  { name: 'aiotieba', url: 'https://github.com/lumina37/aiotieba' },
+  { name: 'tbclient.protobuf', url: 'https://github.com/n0099/tbclient.protobuf' },
+  { name: 'TiebaDesktop', url: 'https://github.com/clb-128258/TiebaDesktop' },
+  { name: 'TiebaLite', url: 'https://github.com/HuanCheng65/TiebaLite' },
+  { name: 'Vue', url: 'https://vuejs.org' },
+  { name: 'Vite', url: 'https://vite.dev' },
+  { name: 'Tauri', url: 'https://tauri.app' },
+  { name: 'Pinia', url: 'https://pinia.vuejs.org' },
+  { name: 'pinia-plugin-persistedstate', url: 'https://github.com/cwahls/pinia-plugin-persistedstate' },
+  { name: 'TypeScript', url: 'https://www.typescriptlang.org' },
+  { name: 'vue-tsc', url: 'https://github.com/vuejs/language-tools' },
+  { name: 'esbuild', url: 'https://esbuild.github.io' },
+  { name: 'CryptoJS', url: 'https://github.com/brix/crypto-js' },
+  { name: 'DOMPurify', url: 'https://github.com/cure53/DOMPurify' },
+  { name: 'html-to-image', url: 'https://github.com/bubkoo/html-to-image' },
+  { name: 'unplugin-auto-import', url: 'https://github.com/antfu/unplugin-auto-import' },
+  { name: 'unplugin-vue-components', url: 'https://github.com/antfu/unplugin-vue-components' },
+  { name: 'Material Symbols', url: 'https://fonts.google.com/icons' },
+  { name: 'Tokio', url: 'https://tokio.rs' },
+  { name: 'Reqwest', url: 'https://github.com/seanmonstar/reqwest' },
+  { name: 'Serde', url: 'https://serde.rs' },
+  { name: 'Prost', url: 'https://github.com/tokio-rs/prost' },
+  { name: 'thiserror', url: 'https://github.com/dtolnay/thiserror' },
+  { name: 'memmap2', url: 'https://docs.rs/memmap2/latest/memmap2/' },
+  { name: 'window-vibrancy', url: 'https://github.com/tauri-apps/window-vibrancy' },
+  { name: 'Axum', url: 'https://github.com/tokio-rs/axum' },
+  { name: 'tower-http', url: 'https://github.com/tower-rs/tower-http' },
+  { name: 'toml', url: 'https://github.com/toml-rs/toml' },
+];
 const currentSettingItems = computed<InfoItem[]>(() => [
   { title: 'NeoTieba', icon: 'rocket', desc: `${__APP_VERSION__} · 构建 ${new Date(__BUILD_TIME__).toLocaleString('zh-CN')} · ${__BUILD_COMMIT__.slice(0, 8)}`, id: 7 },
   { title: '更新历史', icon: 'history', desc: '查看 GitHub Releases' },
   { title: '联系', icon: 'hub', desc: '查看项目地址 (GitHub)' },
   { title: '作者', icon: 'person', desc: 'Vkango' },
+  { title: '开放源代码许可', icon: 'gavel', desc: 'GNU AGPL-3.0 · 点击查看完整许可证' },
   { title: '警告', icon: 'warning', desc: '仅供学习交流使用，出现的任何后果作者概不负责。' },
   { title: '检查更新', icon: 'update', desc: updateDesc.value },
   ...(latestReleaseUrl.value ? [{ title: '查看发布 / 下载', icon: 'download', desc: '打开最新发布页面，选择适用的安装包' }] : []),
 ]);
+async function openExternalUrl(url: string) {
+  try {
+    if (isTauri) await openUrl(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (error) { sendToast?.(String(error), 3000); }
+}
 async function openAboutItem(title: string) {
   try {
     if (title === '检查更新') {
@@ -203,11 +247,14 @@ async function openAboutItem(title: string) {
       finally { checkingUpdates.value = false; }
       return;
     }
-    const urls: Record<string, string> = { '更新历史': 'https://github.com/Vkango/NeoTieba/releases', '联系': 'https://github.com/Vkango/NeoTieba', '作者': 'https://github.com/Vkango', '查看发布 / 下载': latestReleaseUrl.value };
-    if (urls[title]) {
-      if (isTauri) await openUrl(urls[title]);
-      else window.open(urls[title], '_blank', 'noopener,noreferrer');
-    }
+    const urls: Record<string, string> = {
+      '更新历史': 'https://github.com/Vkango/NeoTieba/releases',
+      '联系': 'https://github.com/Vkango/NeoTieba',
+      '作者': 'https://github.com/Vkango',
+      '开放源代码许可': 'https://github.com/Vkango/NeoTieba/blob/main/LICENSE',
+      '查看发布 / 下载': latestReleaseUrl.value,
+    };
+    if (urls[title]) await openExternalUrl(urls[title]);
   } catch (error) { sendToast?.(String(error), 3000); }
 }
 
@@ -722,24 +769,18 @@ const onScroll = (_target: HTMLElement): void => {
             <div class="setting-section">
               <div class="setting-group">
                 <div class="setting-group-label">连接配置</div>
-                <Item icon="dns" title="服务器地址"
-                  desc="自建 neotieba-server 的 HTTPS 或局域网地址"
-                  type="input" input-type="url" :value="pwaServerUrl"
-                  placeholder="https://tieba-server.example.com"
+                <Item icon="dns" title="服务器地址" desc="自建 neotieba-server 的 HTTPS 或局域网地址" type="input" input-type="url"
+                  :value="pwaServerUrl" placeholder="https://tieba-server.example.com"
                   @update:value="pwaServerUrl = String($event)" />
-                <Item icon="key" title="访问密码 / Token"
-                  desc="若服务端未开启鉴权可留空"
-                  type="input" input-type="password" :value="pwaServerToken"
-                  placeholder="输入 Token"
-                  @update:value="pwaServerToken = String($event)" />
+                <Item icon="key" title="访问密码 / Token" desc="若服务端未开启鉴权可留空" type="input" input-type="password"
+                  :value="pwaServerToken" placeholder="输入 Token" @update:value="pwaServerToken = String($event)" />
               </div>
               <div class="setting-group">
                 <div class="setting-group-label">操作</div>
                 <Item icon="network_check" :title="pwaServerTesting ? '正在测试…' : '测试并保存'"
-                  :desc="pwaServerError || pwaServerStatus || '验证连通性与 Token 后保存到本地'"
-                  type="button" @click="savePwaServerSettings" />
-                <Item v-if="!isPublicPagesOrigin()" icon="restore" title="重置为同源地址"
-                  desc="内网或 Docker 直连时自动使用当前站点地址"
+                  :desc="pwaServerError || pwaServerStatus || '验证连通性与 Token 后保存到本地'" type="button"
+                  @click="savePwaServerSettings" />
+                <Item v-if="!isPublicPagesOrigin()" icon="restore" title="重置为同源地址" desc="内网或 Docker 直连时自动使用当前站点地址"
                   type="button" @click="resetPwaServerToOrigin" />
               </div>
             </div>
@@ -796,6 +837,24 @@ const onScroll = (_target: HTMLElement): void => {
             <div style="display: flex; flex-direction: column; gap: 10px">
               <Item v-for="item in currentSettingItems" :key="item.id" :icon="item.icon" :title="item.title"
                 :desc="item.desc" style="width: 100%;" @click="openAboutItem(item.title)"></Item>
+            </div>
+            <div style="font-size: 16px; font-weight: bold; margin: 20px 0 10px; text-align: left; display: flex;">
+              <span>致谢</span>
+              <span style="opacity: 0.5; font-size: 14px; margin-left: auto; font-weight: normal;">排名不分前后</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <Item v-for="item in acknowledgementItems" :key="item.title" :icon="item.icon" :avatar="item.avatar"
+                :title="item.title" :desc="item.desc" style="width: 100%;" @click="openExternalUrl(item.url)"></Item>
+
+            </div>
+            <div style="font-size: 16px; font-weight: bold; margin: 20px 0 10px; text-align: left;">引用及参考
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <RippleButton v-for="lib in supportLibraries" :key="lib.name"
+                style="padding: 6px 12px; font-size: 13px; border-radius: 6px; box-shadow: none; background-color: rgba(var(--text-color), 0.06);"
+                @click="openExternalUrl(lib.url)">
+                {{ lib.name }}
+              </RippleButton>
             </div>
           </div>
         </div>
