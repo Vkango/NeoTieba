@@ -3,7 +3,15 @@ import { ref } from 'vue';
 
 export type HistoryItemType = 'thread' | 'bar' | 'user';
 
-export interface HistoryItem {
+export interface HistoryTopicMeta {
+    barName?: string;
+    barIcon?: string;
+    authorName?: string;
+    authorUid?: string;
+    authorIcon?: string;
+}
+
+export interface HistoryItem extends HistoryTopicMeta {
     id: string;
     type: HistoryItemType;
     title: string;
@@ -17,13 +25,19 @@ export const useHistoryStore = defineStore('history', () => {
 
     function addHistory(item: Omit<HistoryItem, 'id' | 'timestamp'>): void {
         const id = `${item.type}:${item.target}`;
+        const existing = items.value.find(entry => entry.id === id);
         items.value = [
             {
                 ...item,
+                barName: item.barName || existing?.barName,
+                barIcon: item.barIcon || existing?.barIcon,
+                authorName: item.authorName || existing?.authorName,
+                authorUid: item.authorUid || existing?.authorUid,
+                authorIcon: item.authorIcon || existing?.authorIcon,
                 id,
                 timestamp: Date.now(),
             },
-            ...items.value.filter(existing => existing.id !== id),
+            ...items.value.filter(entry => entry.id !== id),
         ].slice(0, 100);
     }
 

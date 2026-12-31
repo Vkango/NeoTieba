@@ -273,15 +273,15 @@ const contentDisplaySettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'show_user_id', icon: 'person', title: '同时显示用户名与 ID', type: 'toggle', desc: '在帖子中同时显示用户名和用户 ID', value: settingsStore.showUserId },
   { id: 'only_author', icon: 'person', title: '默认只看楼主', type: 'toggle', desc: '打开帖子时优先只显示楼主内容', value: settingsStore.onlyAuthor },
   { id: 'no_image', icon: 'image_not_supported', title: '无图模式', type: 'toggle', desc: '按下方勾选项禁用媒体，保留表情与壁纸', value: settingsStore.noImage },
-  { id: 'image_grid', icon: 'grid_view', title: '图片以网格形式呈现', type: 'toggle', desc: '帖子里的多张图片不再逐张换行，而是等宽网格排列并保留间距；图片下方的文本等内容仍另起一行', value: settingsStore.imageGrid },
+  { id: 'image_grid', icon: 'grid_view', title: '图片以网格形式呈现', type: 'toggle', desc: '帖子回复中的图片用网格形式呈现', value: settingsStore.imageGrid },
 ]);
 
 const interactionSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'restore_session_on_startup', icon: 'restore', title: '启动时还原上次的标签与分屏', type: 'toggle', desc: '下次打开应用时自动恢复上次关闭前的标签页、分屏布局及帖子阅读楼层', value: settingsStore.restoreSessionOnStartup },
-  { id: 'show_collection_rail', icon: 'collections_bookmark', title: '在导航中展示集锦预览', type: 'toggle', desc: '关闭后隐藏左侧头像栏，但仍可将标签拖入左侧区域加入集锦', value: settingsStore.showCollectionRail },
-  { id: 'hover_image_preview', icon: 'zoom_in', title: '悬停快速预览图片', type: 'toggle', desc: '鼠标在帖子图片上短暂停留时，在空间更充足的一侧浮动展示大图；两侧空间都不足时自动关闭，点击仍进入完整查看器', value: settingsStore.hoverImagePreview },
-  { id: 'reply_context_preview', icon: 'preview', title: '帖子上下文预览', type: 'toggle', desc: '在用户回复页和“我的”消息页右侧预览原帖与选中消息；关闭时点击条目直接打开完整帖子', value: settingsStore.replyContextPreview },
-  { id: 'highlight_reply_chain', icon: 'forum', title: '点击高亮楼中楼叙事线', type: 'toggle', desc: '点击楼中楼回复的空白处，保留它与相关回复（逐级回复的上文与后续回应），其余回复压暗，再次点击同一条退出；悬停时若上文已滚出视野，仍在旁边浮窗直接展示这段对话', value: settingsStore.highlightReplyChain },
+  { id: 'show_collection_rail', icon: 'collections_bookmark', title: '在导航中展示集锦预览', type: 'toggle', desc: '关闭后隐藏左侧集锦预览', value: settingsStore.showCollectionRail },
+  { id: 'hover_image_preview', icon: 'zoom_in', title: '悬停快速预览图片', type: 'toggle', desc: '鼠标在帖子图片上短暂停留时，在空间更充足的一侧浮动展示大图', value: settingsStore.hoverImagePreview },
+  { id: 'reply_context_preview', icon: 'preview', title: '帖子上下文预览', type: 'toggle', desc: '在用户回复页和“我的”消息页右侧快速预览原帖', value: settingsStore.replyContextPreview },
+  { id: 'highlight_reply_chain', icon: 'forum', title: '点击高亮楼中楼叙事线', type: 'toggle', desc: '点击楼中楼回复的空白处，高亮它的相关回复，再次点击同一条退出', value: settingsStore.highlightReplyChain },
 ]);
 
 const themeSettings: ComputedRef<SettingItem[]> = computed(() => [{
@@ -406,13 +406,13 @@ const threadSaveSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'ts_saveImages', icon: 'image', title: '保存图片', type: 'toggle', desc: '将帖子配图离线存入归档', value: settingsStore.threadSaveDefaults.saveImages },
   { id: 'ts_saveVideoAudio', icon: 'movie', title: '保存视频和音频', type: 'toggle', desc: '体积较大，单文件超过 100MB 自动跳过', value: settingsStore.threadSaveDefaults.saveVideoAudio },
   { id: 'ts_saveSubposts', icon: 'forum', title: '保存楼中楼', type: 'toggle', desc: '抓取全部楼中楼回复，其图片遵循以上媒体选项', value: settingsStore.threadSaveDefaults.saveSubposts },
-  { id: 'ts_saveAvatars', icon: 'account_circle', title: '保存用户头像和吧头像', type: 'toggle', desc: '不保存可显著减小归档体积，配合下方联网回退在线时仍可显示。除非要完全离线，否则不建议打开。', value: settingsStore.threadSaveDefaults.saveAvatars },
-  { id: 'ts_pageRange', icon: 'filter_alt', title: '默认页码范围', type: 'input', desc: '例如 1,2,1-5；留空保存全部', value: settingsStore.threadSaveDefaults.pageRange, placeholder: '留空保存全部' },
-  { id: 'ts_pageConcurrency', icon: 'view_agenda', title: '页面并发数', type: 'slider', desc: '同时拉取的帖子页数，1 为串行（1-8），推荐设置为 1，过多可能会触发风控。', value: settingsStore.threadSaveDefaults.pageConcurrency, min: 1, max: 8, step: 1 },
-  { id: 'ts_floorConcurrency', icon: 'layers', title: '楼中楼并发数', type: 'slider', desc: '同时抓取的楼中楼数量，1 为串行（1-8）。', value: settingsStore.threadSaveDefaults.floorConcurrency, min: 1, max: 8, step: 1 },
-  { id: 'ts_mediaConcurrency', icon: 'burst_mode', title: '媒体并发数', type: 'slider', desc: '同时下载的图片/视频数量，1 为串行（1-16）。', value: settingsStore.threadSaveDefaults.mediaConcurrency, min: 1, max: 16, step: 1 },
-  { id: 'ts_retryCount', icon: 'refresh', title: '失败重试次数', type: 'slider', desc: '网络请求失败后自动重试的次数（0-5）', value: settingsStore.threadSaveDefaults.retryCount, min: 0, max: 5, step: 1 },
-  { id: 'archive_online_fallback', icon: 'cloud_download', title: '未保存的内容联网获取', type: 'toggle', desc: '查看已保存帖子时，未归档的页面、楼中楼或媒体（如未保存头像）将自动尝试联网加载', value: settingsStore.archiveOnlineFallback },
+  { id: 'ts_saveAvatars', icon: 'account_circle', title: '保存用户头像和吧头像', type: 'toggle', desc: '不保存可显著减小归档体积，配合下方“联网获取未保存的内容”在线时仍可正常显示。除非要完全离线，否则不建议打开。', value: settingsStore.threadSaveDefaults.saveAvatars },
+  { id: 'ts_pageRange', icon: 'filter_alt', title: '默认页码范围', type: 'input', desc: '例如 1,2,1-5。留空保存全部', value: settingsStore.threadSaveDefaults.pageRange, placeholder: '留空保存全部' },
+  { id: 'ts_pageConcurrency', icon: 'view_agenda', title: '页面并发数', type: 'slider', desc: '同时拉取的帖子页数，推荐设置为 1，过多可能会触发风控', value: settingsStore.threadSaveDefaults.pageConcurrency, min: 1, max: 8, step: 1 },
+  { id: 'ts_floorConcurrency', icon: 'layers', title: '楼中楼并发数', type: 'slider', desc: '同时抓取的楼中楼数量', value: settingsStore.threadSaveDefaults.floorConcurrency, min: 1, max: 8, step: 1 },
+  { id: 'ts_mediaConcurrency', icon: 'burst_mode', title: '媒体并发数', type: 'slider', desc: '同时下载的图片/视频数量', value: settingsStore.threadSaveDefaults.mediaConcurrency, min: 1, max: 16, step: 1 },
+  { id: 'ts_retryCount', icon: 'refresh', title: '失败重试次数', type: 'slider', desc: '网络请求失败后自动重试的次数', value: settingsStore.threadSaveDefaults.retryCount, min: 0, max: 5, step: 1 },
+  { id: 'archive_online_fallback', icon: 'cloud_download', title: '未保存的内容联网获取', type: 'toggle', desc: '查看已保存帖子时，未归档的页面、楼中楼或媒体自动尝试联网加载', value: settingsStore.archiveOnlineFallback },
 ]);
 const saveContentSettings = computed(() => threadSaveSettings.value.filter(({ id }) =>
   ['ts_onlyAuthor', 'ts_saveImages', 'ts_saveVideoAudio', 'ts_saveSubposts', 'ts_saveAvatars'].includes(id)));
@@ -815,7 +815,7 @@ const onScroll = (_target: HTMLElement): void => {
               <div style="font-size: 22px; font-weight: bold;">快捷键</div>
             </div>
             <div class="setting-section">
-              <Item icon="keyboard" title="启用键盘控制" type="toggle" desc="关闭后所有快捷键失效；按 ? 可随时查看当前键位"
+              <Item icon="keyboard" title="启用键盘控制" type="toggle" desc="关闭后所有快捷键失效。按 ? 可随时查看当前键位"
                 :value="settingsStore.keyboardEnabled" @update:value="updateSetting('keyboard_enabled', $event)" />
               <HotkeySettings />
             </div>

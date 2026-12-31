@@ -114,7 +114,7 @@ onBeforeUnmount(endRecord);
 <template>
   <div class="hotkey-settings">
     <div class="hotkey-toolbar">
-      <span class="hotkey-hint">点击「修改」后按下新的组合键，Esc 取消；删除全部键位可禁用对应动作。</span>
+      <span class="hotkey-hint">点击「修改」后按下新的组合键，Esc 取消。删除全部键位可禁用对应动作。</span>
       <button class="hotkey-reset-all" :disabled="!Object.keys(settingsStore.hotkeyOverrides).length" @click="resetAll">
         全部恢复默认
       </button>
@@ -123,7 +123,8 @@ onBeforeUnmount(endRecord);
 
     <div v-for="group in groups" :key="group.group" class="hotkey-group">
       <h4>{{ group.name }}</h4>
-      <div v-for="action in group.actions" :key="action.id" class="hotkey-row" :class="{ recording: recordingId === action.id }">
+      <div v-for="action in group.actions" :key="action.id" class="hotkey-row"
+        :class="{ recording: recordingId === action.id }">
         <div class="hotkey-label">
           <span>{{ action.label }}</span>
           <small v-if="action.desc">{{ action.desc }}</small>
@@ -139,7 +140,8 @@ onBeforeUnmount(endRecord);
                   <span v-if="seqIndex > 0" class="hotkey-then">然后</span>
                   <span class="hotkey-kbd-wrap">
                     <kbd v-for="part in sequence" :key="part">{{ part }}</kbd>
-                    <button class="hotkey-remove" :aria-label="`删除 ${combo}`" @click="removeCombo(action, combo)">×</button>
+                    <button class="hotkey-remove" :aria-label="`删除 ${combo}`"
+                      @click="removeCombo(action, combo)">×</button>
                   </span>
                 </template>
               </span>
@@ -149,7 +151,8 @@ onBeforeUnmount(endRecord);
           <button class="hotkey-action-button" :disabled="!settingsStore.keyboardEnabled" @click="beginRecord(action)">
             {{ recordingId === action.id ? '录制中…' : '修改' }}
           </button>
-          <button v-if="isModified(action)" class="hotkey-action-button subtle" :disabled="!settingsStore.keyboardEnabled" @click="resetAction(action)">
+          <button v-if="isModified(action)" class="hotkey-action-button subtle"
+            :disabled="!settingsStore.keyboardEnabled" @click="resetAction(action)">
             重置
           </button>
         </div>
@@ -316,8 +319,15 @@ onBeforeUnmount(endRecord);
 }
 
 @keyframes hotkey-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .hotkey-disabled {

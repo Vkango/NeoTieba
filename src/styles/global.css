@@ -599,7 +599,7 @@ html.macos .tabs {
 .user-card,
 .jump-card {
     color: rgb(var(--text-color));
-    background: color-mix(in srgb, rgba(var(--primary-color), 0.5) 25%, rgba(var(--background-color), 0.76) 75%) !important;
+    background: color-mix(in srgb, rgba(var(--primary-color), 0.5) 25%, rgba(var(--background-color), 1) 75%) !important;
     border: 1px solid rgba(var(--text-color), 0.14) !important;
     border-radius: 15px !important;
     backdrop-filter: blur(20px);

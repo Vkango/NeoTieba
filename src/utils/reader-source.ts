@@ -142,9 +142,11 @@ export class ReaderSource {
       if (node instanceof Element) {
         const kind = node.tagName === 'IMG' ? node.classList.contains('emoticon') ? 'emoticon' : 'image'
           : node.tagName === 'VIDEO' ? 'video' : node.tagName === 'AUDIO' ? 'audio' : node.tagName === 'HR' ? 'rule' : node.tagName === 'BUTTON' ? 'replies' : 'break';
-        result.push({ from: start, to: end, kind,
+        result.push({
+          from: start, to: end, kind,
           key: node.getAttribute('data-full-src') || node.getAttribute('data-remote-src') || node.getAttribute('src') || '',
-          width: Number(node.getAttribute('width')) || undefined, height: Number(node.getAttribute('height')) || undefined });
+          width: Number(node.getAttribute('width')) || undefined, height: Number(node.getAttribute('height')) || undefined
+        });
         continue;
       }
       const block = node.parentElement?.closest('p, blockquote, li, div:not(.content-image-grid)');

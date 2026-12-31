@@ -39,10 +39,12 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/unread-source-image.png', route => { unreadFetches++; return route.abort(); });
   await page.addInitScript(() => {
-    window.__TAURI_INTERNALS__ = { invoke: async () => null, transformCallback: () => 1, unregisterCallback() {} };
+    window.__TAURI_INTERNALS__ = { invoke: async () => null, transformCallback: () => 1, unregisterCallback() { } };
   });
-  await page.route('**/__reader_virtual_test__', route => route.fulfill({ contentType: 'text/html',
-    body: '<!doctype html><html lang="zh-CN"><head></head><body style="margin:0"><div id="fixture" style="position:relative;width:100vw;height:100vh"></div></body></html>' }));
+  await page.route('**/__reader_virtual_test__', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><html lang="zh-CN"><head></head><body style="margin:0"><div id="fixture" style="position:relative;width:100vw;height:100vh"></div></body></html>'
+  }));
   await page.route('http://media.localhost/**', async route => {
     await delay(80);
     if (route.request().url().includes('wallpaper')) {
@@ -50,13 +52,17 @@ try {
       return;
     }
     if (route.request().url().includes('reading-card')) {
-      await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000"><rect width="600" height="1000" rx="24" fill="#26343e"/><rect x="32" y="50" width="536" height="70" rx="12" fill="#385462"/><text x="62" y="95" font-family="sans-serif" font-size="28" fill="#eef4f1">READING JOURNAL</text>'
-        + Array.from({ length: 10 }, (_, i) => `<rect x="${i % 2 ? 180 : 40}" y="${160 + i * 75}" width="${i % 2 ? 370 : 340}" height="52" rx="10" fill="${i % 2 ? '#536e79' : '#354956'}"/>`).join('')
-        + '<rect x="210" y="950" width="180" height="7" rx="4" fill="#91a5ac"/></svg>' });
+      await route.fulfill({
+        contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000"><rect width="600" height="1000" rx="24" fill="#26343e"/><rect x="32" y="50" width="536" height="70" rx="12" fill="#385462"/><text x="62" y="95" font-family="sans-serif" font-size="28" fill="#eef4f1">READING JOURNAL</text>'
+          + Array.from({ length: 10 }, (_, i) => `<rect x="${i % 2 ? 180 : 40}" y="${160 + i * 75}" width="${i % 2 ? 370 : 340}" height="52" rx="10" fill="${i % 2 ? '#536e79' : '#354956'}"/>`).join('')
+          + '<rect x="210" y="950" width="180" height="7" rx="4" fill="#91a5ac"/></svg>'
+      });
       return;
     }
-    await route.fulfill({ contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1600"><rect width="300" height="1600" fill="#5588aa"/></svg>' });
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1600"><rect width="300" height="1600" fill="#5588aa"/></svg>'
+    });
   });
   await page.goto(`${origin}/__reader_virtual_test__`);
   await page.evaluate(async hash => {
@@ -71,17 +77,23 @@ try {
     let accesses = 0;
     const posts = Array.from({ length: 50000 }, (_, i) => {
       const content = [{ type: 0, text: (`第${i + 1}楼，这是大量楼层中的正文。\n`).repeat(4) }];
-      return { id: i + 1, author_id: i % 2 + 1, floor: i + 1,
-        get content() { reads.add(i); accesses++; return content; } };
+      return {
+        id: i + 1, author_id: i % 2 + 1, floor: i + 1,
+        get content() { reads.add(i); accesses++; return content; }
+      };
     });
     const state = vue.reactive({ posts, loading: false, hasMore: true, error: '', onlyAuthor: false });
     const reader = vue.ref();
     const positions = [];
-    const app = vue.createApp({ render: () => vue.h(Reader, { ...state, title: state.title || '按需排版性能验证',
-      initialPostId: '1', tid: 'fixture-thread', ref: reader, onPosition: id => positions.push(id),
-      onJump: () => { window.fixture.jumps++; }, onOnlyAuthor: () => { state.onlyAuthor = !state.onlyAuthor; },
-      onLoadMore: () => { window.fixture.loads++; window.fixture.handler?.(); } }, {
-        outline: ({ close }) => vue.h(FloorIndex, { panel: true,
+    const app = vue.createApp({
+      render: () => vue.h(Reader, {
+        ...state, title: state.title || '按需排版性能验证',
+        initialPostId: '1', tid: 'fixture-thread', ref: reader, onPosition: id => positions.push(id),
+        onJump: () => { window.fixture.jumps++; }, onOnlyAuthor: () => { state.onlyAuthor = !state.onlyAuthor; },
+        onLoadMore: () => { window.fixture.loads++; window.fixture.handler?.(); }
+      }, {
+        outline: ({ close }) => vue.h(FloorIndex, {
+          panel: true,
           entries: state.posts.map(post => ({ id: String(post.id), floor: post.floor, avatar: '', preview: 'Index preview' })),
           currentId: positions.at(-1) || '1', readingIndex: 0, readingPage: 1, busy: state.loading,
           hasMore: state.hasMore, error: state.error,
@@ -89,7 +101,8 @@ try {
           favourite: false, favouriteHere: false, onlyAuthor: state.onlyAuthor, onClose: close,
           onNavigate: id => { reader.value.navigateToFloor(id); close(); },
         }),
-      }) });
+      })
+    });
     const pinia = createPinia();
     app.use(pinia);
     const replyCalls = [];
@@ -99,11 +112,14 @@ try {
       if (String(pid) === '96003' && replyCalls.filter(call => call.pid === '96003').length === 1) throw Error('fixture reply failure');
       const total = String(pid) === '96003' ? 3 : 11;
       const start = (page - 1) * 6;
-      return { page: { current_page: page, total_page: Math.ceil(total / 6) }, subpost_list:
-        Array.from({ length: Math.min(6, total - start) }, (_, i) => ({ id: start + i + 1,
-          author: { id: i + 10, name: 'Reply user ' + (start + i + 1), portrait: '' },
-          content: [{ type: 0, text: ('这是第 ' + (start + i + 1) + ' 条楼中楼回复，检查回复列表分页和阅读位置。').repeat(12) }],
-        })) };
+      return {
+        page: { current_page: page, total_page: Math.ceil(total / 6) }, subpost_list:
+          Array.from({ length: Math.min(6, total - start) }, (_, i) => ({
+            id: start + i + 1,
+            author: { id: i + 10, name: 'Reply user ' + (start + i + 1), portrait: '' },
+            content: [{ type: 0, text: ('这是第 ' + (start + i + 1) + ' 条楼中楼回复，检查回复列表分页和阅读位置。').repeat(12) }],
+          }))
+      };
     };
     app.mount('#fixture');
     window.fixture = { state, reader, reads, positions, replyCalls, loads: 0, outlineLoads: 0, jumps: 0, accesses: () => accesses };
@@ -256,8 +272,10 @@ try {
       const f = window.fixture;
       f.state.loading = true;
       setTimeout(() => {
-        f.state.posts.push(...Array.from({ length: 30 }, (_, i) => ({ id: 50001 + i, floor: 50001 + i,
-          author_id: 1, content: [{ type: 0, text: 'Appended through outline' }] })));
+        f.state.posts.push(...Array.from({ length: 30 }, (_, i) => ({
+          id: 50001 + i, floor: 50001 + i,
+          author_id: 1, content: [{ type: 0, text: 'Appended through outline' }]
+        })));
         f.state.loading = false;
       }, 100);
     };
@@ -290,12 +308,14 @@ try {
     const f = window.fixture;
     f.state.title = '晚风里的阅读手记';
     const paragraph = '到了晚上，整理作业时才发现，今天留下来的记录还有很多。阅读应该顺着段落自然展开，标点不挤到行首，表情🙂也应和正文在同一行。';
-    f.state.posts = Array.from({ length: 30 }, (_, i) => ({ id: 92000 + i, author_id: i < 12 ? 1 : 2,
+    f.state.posts = Array.from({ length: 30 }, (_, i) => ({
+      id: 92000 + i, author_id: i < 12 ? 1 : 2,
       floor: i + 1, author: { name_show: i < 12 ? '晚风' : '拾光' }, content: [
         { type: 0, text: (paragraph + '\n').repeat(5) },
         { type: 1, text: '文中的链接也能保持正确的换行', link: 'https://example.com/reading' },
         { type: 0, text: '\n' + paragraph },
-      ] }));
+      ]
+    }));
     f.state.hasMore = false;
   });
   await idle();
@@ -347,12 +367,14 @@ try {
     const f = window.fixture;
     document.documentElement.classList.add('dark');
     const paragraph = '翻到这里，文字沿着两栏继续向前。长段落可以自然跨页，短段落仍留有恰当的呼吸；表情、链接和图片也应该各在其位，不打断阅读的节奏。';
-    f.state.posts = [{ id: 92500, author_id: 1, floor: 1, author: { name_show: '晚风' }, content: [
-      { type: 0, text: '读到夜深时，仍然想把这一段故事接着读完。\n' },
-      { type: 3, bigCdnSrc: 'https://fixture.test/reading-card.svg', width: 600, height: 1000 },
-      { type: 0, text: '\n' + paragraph.repeat(3) }, { type: 2, text: 'b01', c: '微笑' },
-      { type: 0, text: '\n' + (paragraph + '\n').repeat(15) },
-    ] }];
+    f.state.posts = [{
+      id: 92500, author_id: 1, floor: 1, author: { name_show: '晚风' }, content: [
+        { type: 0, text: '读到夜深时，仍然想把这一段故事接着读完。\n' },
+        { type: 3, bigCdnSrc: 'https://fixture.test/reading-card.svg', width: 600, height: 1000 },
+        { type: 0, text: '\n' + paragraph.repeat(3) }, { type: 2, text: 'b01', c: '微笑' },
+        { type: 0, text: '\n' + (paragraph + '\n').repeat(15) },
+      ]
+    }];
   });
   await idle(); await delay(250); await idle();
   const figure = await page.locator('.reader-screen:not([inert]) .reader-media').first().boundingBox();
@@ -373,9 +395,11 @@ try {
       const f = window.fixture;
       f.state.hasMore = false;
       f.state.posts = [
-        { id: 92600, author_id: 1, floor: 1, content: [
-          ...Array.from({ length: 7 }, () => ({ type: 3, bigCdnSrc: 'https://fixture.test/wallpaper.svg', width: 1920, height: 1080 })),
-        ] },
+        {
+          id: 92600, author_id: 1, floor: 1, content: [
+            ...Array.from({ length: 7 }, () => ({ type: 3, bigCdnSrc: 'https://fixture.test/wallpaper.svg', width: 1920, height: 1080 })),
+          ]
+        },
         { id: 92601, author_id: 2, floor: 2, author: { name_show: 'Longhorn4093' }, content: [{ type: 0, text: '名字取得不好，应该叫 Blackcomb&Vienna史' }] },
         { id: 92602, author_id: 3, floor: 3, author: { name_show: 'VistaWithSP2' }, content: [{ type: 0, text: '本层为目录，各版本所在楼层请看本层回复' }] },
       ];
@@ -385,15 +409,17 @@ try {
       [...screen.querySelectorAll('.reader-media img')].map(img => {
         const box = img.closest('.reader-media').getBoundingClientRect();
         const actual = img.getBoundingClientRect();
-        return { html: img.parentElement.outerHTML, box: { top: box.top, bottom: box.bottom, width: box.width, height: box.height },
+        return {
+          html: img.parentElement.outerHTML, box: { top: box.top, bottom: box.bottom, width: box.width, height: box.height },
           actual: { top: actual.top, bottom: actual.bottom, width: actual.width, height: actual.height },
-          overflow: Math.max(0, actual.bottom - box.bottom, box.top - actual.top, actual.right - box.right, box.left - actual.left) };
+          overflow: Math.max(0, actual.bottom - box.bottom, box.top - actual.top, actual.right - box.right, box.left - actual.left)
+        };
       })));
     const collisions = await page.locator('.reader-screen').evaluateAll(screens => screens.flatMap(screen => {
       const media = [...screen.querySelectorAll('.reader-media')].map(e => e.getBoundingClientRect());
       return [...screen.querySelectorAll('.reader-line, .reader-author-heading')].flatMap(e => {
         const r = e.getBoundingClientRect();
-        return media.filter(m => Math.min(m.right,r.right)-Math.max(m.left,r.left)>1 && Math.min(m.bottom,r.bottom)-Math.max(m.top,r.top)>1).map(m=>({text:e.textContent, top:r.top, mediaBottom:m.bottom}));
+        return media.filter(m => Math.min(m.right, r.right) - Math.max(m.left, r.left) > 1 && Math.min(m.bottom, r.bottom) - Math.max(m.top, r.top) > 1).map(m => ({ text: e.textContent, top: r.top, mediaBottom: m.bottom }));
       });
     }));
     assert.deepEqual(collisions, [], 'media must not overlap following text or author headings');
@@ -463,8 +489,10 @@ try {
     f.state.hasMore = false;
   });
   await idle();
-  await page.evaluate(() => window.fixture.state.posts.push({ id: 93001, author_id: 1, floor: 2,
-    content: [{ type: 0, text: '这一段是后来加载的内容，应该自然接在尚未排满的页面里。'.repeat(180) }] }));
+  await page.evaluate(() => window.fixture.state.posts.push({
+    id: 93001, author_id: 1, floor: 2,
+    content: [{ type: 0, text: '这一段是后来加载的内容，应该自然接在尚未排满的页面里。'.repeat(180) }]
+  }));
   await idle(); await page.locator('.thread-reader').focus(); await page.keyboard.press('ArrowRight'); await idle();
   const refilled = await inspectSpread();
   assert.ok(refilled.bottoms.every(bottom => refilled.height - 28 - bottom < 80), 'appended content must refill a provisional tail-page checkpoint');
@@ -512,8 +540,10 @@ try {
     const { ReaderPaginator, readerGeometry } = await import('/src/utils/reader-layout.ts');
     const posts = [{ id: 0, author_id: 1 }, { id: 1, author_id: 1 }];
     const font = getComputedStyle(document.documentElement).fontFamily;
-    const g = { ...readerGeometry(200, 120, font), columns: 1, top: 0, bottom: 0, inset: 0, gutter: 0,
-      columnWidth: 200, fontSize: 20, lineHeight: 30 };
+    const g = {
+      ...readerGeometry(200, 120, font), columns: 1, top: 0, bottom: 0, inset: 0, gutter: 0,
+      columnWidth: 200, fontSize: 20, lineHeight: 30
+    };
     const orphan = new ReaderSource('一'.repeat(30) + '\n' + '二'.repeat(20));
     const orphanLayout = new ReaderPaginator(() => posts, () => orphan, () => undefined);
     const first = orphanLayout.page({ post: 1, offset: 0 }, g, '');
@@ -545,9 +575,11 @@ try {
   await page.evaluate(() => {
     const f = window.fixture;
     f.state.hasMore = false;
-    f.state.posts = [{ id: 91000, author_id: 1, floor: 1, content: [
-      { type: 0, text: '图片之前\n' }, { type: 3, bigCdnSrc: 'https://fixture.test/tall.svg' }, { type: 0, text: '\n图片之后' },
-    ] }];
+    f.state.posts = [{
+      id: 91000, author_id: 1, floor: 1, content: [
+        { type: 0, text: '图片之前\n' }, { type: 3, bigCdnSrc: 'https://fixture.test/tall.svg' }, { type: 0, text: '\n图片之后' },
+      ]
+    }];
   });
   await idle(); await delay(250); await idle();
   // A tall image may move to the next screen once its real aspect ratio is known.
@@ -563,11 +595,13 @@ try {
   await page.evaluate(() => {
     const f = window.fixture;
     f.state.hasMore = false;
-    f.state.posts = [{ id: 95000, author_id: 1, floor: 1, content: [
-      { type: 3, bigCdnSrc: 'https://fixture.test/reading-card.svg', width: 600, height: 1000 },
-      { type: 0, text: ('正文与 <strong>加粗文字</strong>、<span style="font-weight:500">中等粗细</span>、<em>italic</em> 应当正确换行。\n').repeat(100) },
-      { type: 1, text: '链接文字', link: 'https://example.com' },
-    ] }];
+    f.state.posts = [{
+      id: 95000, author_id: 1, floor: 1, content: [
+        { type: 3, bigCdnSrc: 'https://fixture.test/reading-card.svg', width: 600, height: 1000 },
+        { type: 0, text: ('正文与 <strong>加粗文字</strong>、<span style="font-weight:500">中等粗细</span>、<em>italic</em> 应当正确换行。\n').repeat(100) },
+        { type: 1, text: '链接文字', link: 'https://example.com' },
+      ]
+    }];
   });
   await idle(); await delay(180);
   const originalImage = await page.locator('.reader-screen:not([inert]) .reader-media').first().boundingBox();

@@ -103,7 +103,17 @@ const emit = defineEmits<Emits>();
 
 // Injects
 const sendToast = inject<(title: string, duration: number) => void>('sendToast');
-const updateTabMeta = inject<(info: { key: string | number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
+const updateTabMeta = inject<(info: {
+  key: string | number;
+  title: string;
+  icon: string;
+  icon_invert?: boolean;
+  barName?: string;
+  barIcon?: string;
+  authorName?: string;
+  authorUid?: string;
+  authorIcon?: string;
+}) => void>('updateTabMeta');
 
 // State
 const returnData: Ref<ThreadData> = ref({});
@@ -542,13 +552,20 @@ const loadData = async (page = currentPage.value, replace = false, onlyAuthor = 
       else threadList.value.push(...added);
     }
     threadTitle.value = thread.title;
-    const authorPortrait = thread.author?.portrait;
+    const author = thread.author ?? (threadAuthorId.value ? users.get(threadAuthorId.value) : undefined);
+    const authorPortrait = author?.portrait;
+    const authorName = author?.name_show || author?.name || '';
+    const authorUid = author?.id !== undefined && String(author.id) !== '0' ? String(author.id) : threadAuthorId.value;
     updateTabMeta?.({
       key: props.key_,
       title: thread.title,
       icon: forum.avatar,
       icon_invert: false,
-      ...(authorPortrait ? { authorIcon: shareAvatarUrl(authorPortrait) } : {})
+      barName: forum.name || undefined,
+      barIcon: forum.avatar || undefined,
+      ...(authorPortrait ? { authorIcon: shareAvatarUrl(authorPortrait) } : {}),
+      ...(authorName ? { authorName } : {}),
+      ...(authorUid ? { authorUid } : {})
     });
     if (replace) {
       await nextTick();

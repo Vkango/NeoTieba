@@ -93,7 +93,15 @@ const settingsStore = useSettingsStore();
 
 // Injects
 const openImageViewer = inject<(url: string) => void>('openImageViewer');
-const updateTabMeta = inject<(info: { key: number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
+const updateTabMeta = inject<(info: {
+  key: number;
+  title: string;
+  icon: string;
+  icon_invert?: boolean;
+  authorName?: string;
+  authorUid?: string;
+  authorIcon?: string;
+}) => void>('updateTabMeta');
 
 // State
 const returnData: Ref<UserData> = ref({ user: { name_show: '', portrait: '' } });
@@ -392,7 +400,10 @@ onMounted(async (): Promise<void> => {
       key: props.key_,
       title: `${returnData.value.user.name_show}的贴吧`,
       icon: portraitUrl,
-      icon_invert: !returnData.value.user.portrait
+      icon_invert: !returnData.value.user.portrait,
+      authorName: returnData.value.user.name_show || returnData.value.user.name || undefined,
+      authorUid: String(props.uid),
+      ...(returnData.value.user.portrait ? { authorIcon: portraitUrl } : {})
     });
 
     // 处理关注吧列表

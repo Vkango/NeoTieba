@@ -72,6 +72,9 @@ defineExpose({ focus })
 <style scoped>
 .range-slider {
     position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
     flex: 1;
     min-width: 100px;
     height: 18px;

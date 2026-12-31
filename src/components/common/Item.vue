@@ -27,9 +27,12 @@
         <input v-else-if="type === 'color'" type="color" class="color" :value="String(value ?? '#000000')"
           @input="handleColor">
 
-        <RangeSlider v-else-if="type === 'slider'" class="slider" :model-value="Number(value ?? 0)"
-          :min="min ?? 0" :max="max ?? 100" :step="step ?? 1" :aria-label="title"
-          @update:model-value="handleSlider" />
+        <div v-else-if="type === 'slider'" class="slider-control">
+          <RangeSlider class="slider" :model-value="sliderValue"
+            :min="min ?? 0" :max="max ?? 100" :step="step ?? 1" :aria-label="title"
+            @update:model-value="handleSlider" />
+          <output class="slider-value">{{ sliderValue }}</output>
+        </div>
         <!--
         <button v-else-if="type === 'button'" class="action-button" type="button" @click="emit('click')">
           运行
@@ -83,6 +86,11 @@ const emit = defineEmits<{
   (event: 'click'): void;
   (event: 'update:value', value: string | boolean | number): void;
 }>();
+
+const sliderValue = computed(() => {
+  const num = Number(props.value ?? 0);
+  return Number.isFinite(num) ? num : (props.min ?? 0);
+});
 
 const normalizedOptions = computed(() =>
   props.options.map(option => typeof option === 'string'
@@ -225,9 +233,26 @@ function handleSlider(value: number) {
   cursor: pointer;
 }
 
-.slider {
+.slider-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 220px;
-  margin: 4px 0;
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.slider-value {
+  flex: 0 0 auto;
+  min-width: 2.5em;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--text-color), 0.75);
 }
 
 .action-button {
@@ -254,7 +279,7 @@ function handleSlider(value: number) {
 
   .select,
   .input,
-  .slider {
+  .slider-control {
     width: 100%;
     min-width: 0;
   }

@@ -57,6 +57,10 @@ interface TabInfo {
   icon: string;
   icon_invert?: boolean;
   authorIcon?: string;
+  barName?: string;
+  barIcon?: string;
+  authorName?: string;
+  authorUid?: string;
 }
 
 interface ToastComponent {
@@ -623,6 +627,11 @@ const addHistoryFromTabMeta = (tab: TabItem, meta: TabInfo): void => {
       target: String(props.tid),
       title: meta.title,
       icon: meta.icon || '/assets/apps.svg',
+      barName: meta.barName,
+      barIcon: meta.barIcon || meta.icon,
+      authorName: meta.authorName,
+      authorUid: meta.authorUid,
+      authorIcon: meta.authorIcon,
     });
     return;
   }
@@ -633,6 +642,8 @@ const addHistoryFromTabMeta = (tab: TabItem, meta: TabInfo): void => {
       target: String(props.barName),
       title: meta.title,
       icon: meta.icon || '/assets/apps.svg',
+      barName: meta.barName || String(props.barName),
+      barIcon: meta.barIcon || meta.icon,
     });
     return;
   }
@@ -643,6 +654,9 @@ const addHistoryFromTabMeta = (tab: TabItem, meta: TabInfo): void => {
       target: String(props.uid),
       title: meta.title,
       icon: meta.icon || '/assets/user.svg',
+      authorName: meta.authorName,
+      authorUid: meta.authorUid || String(props.uid),
+      authorIcon: meta.authorIcon || meta.icon,
     });
   }
 };

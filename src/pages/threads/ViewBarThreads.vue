@@ -95,7 +95,14 @@ const emit = defineEmits<Emits>();
 
 // Injects
 const openImageViewer = inject<(url: string) => void>('openImageViewer');
-const updateTabMeta = inject<(info: { key: string | number; title: string; icon: string; icon_invert?: boolean }) => void>('updateTabMeta');
+const updateTabMeta = inject<(info: {
+  key: string | number;
+  title: string;
+  icon: string;
+  icon_invert?: boolean;
+  barName?: string;
+  barIcon?: string;
+}) => void>('updateTabMeta');
 const sendToast = inject<(title: string, duration: number) => void>('sendToast');
 
 // State
@@ -398,7 +405,9 @@ const loadData = async (): Promise<void> => {
         key: props.key_,
         title: `${returnData.value.forum.name}吧`,
         icon: returnData.value.forum.avatar,
-        icon_invert: false
+        icon_invert: false,
+        barName: returnData.value.forum.name,
+        barIcon: returnData.value.forum.avatar
       });
 
       // 提取置顶帖
