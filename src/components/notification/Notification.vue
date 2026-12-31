@@ -10,17 +10,15 @@
           <div class="notification-message">
             <component :is="item.component" v-bind="item.props"></component>
           </div>
-          <div class="notification-actions">
-            <button class="notification-hide" @mousedown.stop>
-              <span class="material-symbols-outlined" @click.stop="hideNotification(item.id)" id="close"
-                style="font-size: 12px;">visibility_off</span>
-            </button>
-            <button class="notification-close" @mousedown.stop>
-              <span class="material-symbols-outlined" @click.stop="close(item.id)" id="close"
-                style="font-size: 12px;">close</span>
-            </button>
-          </div>
         </RippleButton>
+        <div class="notification-actions">
+          <button class="notification-hide" @mousedown.stop @click.stop="hideNotification(item.id)">
+            <span class="material-symbols-outlined" style="font-size: 12px;">visibility_off</span>
+          </button>
+          <button class="notification-close" @mousedown.stop @click.stop="close(item.id)">
+            <span class="material-symbols-outlined" style="font-size: 12px;">close</span>
+          </button>
+        </div>
       </div>
     </transition-group>
   </div>
@@ -305,6 +303,14 @@ defineExpose({
   background-color: rgba(var(--background-color), 0.2);
 }
 
+.notification-actions {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  z-index: 2;
+}
+
 .notification-close,
 .notification-hide {
   border: none;
@@ -312,7 +318,6 @@ defineExpose({
   display: flex;
   justify-content: center;
   align-items: center;
-  position: absolute;
   box-shadow: none;
   width: 32px;
   padding: 0;
@@ -325,16 +330,6 @@ defineExpose({
 .notification-close:hover,
 .notification-hide:hover {
   opacity: 1;
-}
-
-.notification-close {
-  right: 0;
-  top: 0;
-}
-
-.notification-hide {
-  right: 30px;
-  top: 0;
 }
 
 ::-webkit-scrollbar {

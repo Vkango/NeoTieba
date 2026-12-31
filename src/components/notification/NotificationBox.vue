@@ -20,15 +20,14 @@
             <div class="notification-message">
               <component :is="item.component" v-bind="item.props"></component>
             </div>
-            <div class="notification-actions">
-              <button class="notification-close" @mousedown.stop>
-                <span class="material-symbols-outlined" @click.stop="deleteNotification(item.id)"
-                  style="font-size: 12px;">close</span>
-              </button>
-            </div>
             <div class="notification-timestamp" v-if="item.timestamp">
             </div>
           </RippleButton>
+          <div class="notification-actions">
+            <button class="notification-close" @mousedown.stop @click.stop="deleteNotification(item.id)">
+              <span class="material-symbols-outlined" style="font-size: 12px;">close</span>
+            </button>
+          </div>
         </div>
       </transition-group>
 
@@ -206,6 +205,7 @@ const handleMouseUp = (event: MouseEvent, id: string | number): void => {
   width: 100%;
   padding: 12px;
   box-sizing: border-box;
+  background-color: rgba(var(--background-color), 0.2);
 }
 
 .notification-source {
@@ -236,13 +236,20 @@ const handleMouseUp = (event: MouseEvent, id: string | number): void => {
   right: 0;
   top: 0;
   display: flex;
+  z-index: 2;
 }
 
 .notification-hide,
 .notification-close {
   border: none;
   background: none;
-  padding: 8px;
+  box-shadow: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   opacity: 0.5;
   cursor: pointer;
   transition: opacity 0.3s;
