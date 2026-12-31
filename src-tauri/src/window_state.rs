@@ -104,8 +104,8 @@ mod win32 {
         MONITOR_DEFAULTTONEAREST,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowPlacement, SetWindowPlacement, SW_HIDE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED,
-        SW_SHOWNORMAL, WINDOWPLACEMENT,
+        GetWindowPlacement, SetWindowPlacement, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWNORMAL,
+        WINDOWPLACEMENT,
     };
 
     fn hwnd_of<R: Runtime>(window: &WebviewWindow<R>) -> Option<HWND> {
@@ -173,7 +173,7 @@ mod win32 {
     pub fn apply_window_placement<R: Runtime>(
         window: &WebviewWindow<R>,
         rect: ResolvedRect,
-        show_cmd: Option<i32>,
+        show_cmd: i32,
     ) -> Result<(), String> {
         let hwnd = hwnd_of(window).ok_or_else(|| "missing window handle".to_string())?;
         let mut wp = WINDOWPLACEMENT {
@@ -193,16 +193,14 @@ mod win32 {
         let monitor = unsafe { MonitorFromRect(&screen_rect, MONITOR_DEFAULTTONEAREST) };
         let (offset_x, offset_y) = work_area_offset(monitor);
 
+        wp.flags = 0;
         wp.rcNormalPosition = RECT {
             left: rect.x - offset_x,
             top: rect.y - offset_y,
             right: rect.x - offset_x + rect.width as i32,
             bottom: rect.y - offset_y + rect.height as i32,
         };
-        wp.showCmd = match show_cmd {
-            Some(cmd) => cmd as u32,
-            None => SW_HIDE as u32,
-        };
+        wp.showCmd = show_cmd as u32;
 
         if unsafe { SetWindowPlacement(hwnd, &wp) } == 0 {
             return Err("SetWindowPlacement failed".to_string());
@@ -375,7 +373,7 @@ fn collect_monitors<R: Runtime>(window: &WebviewWindow<R>) -> Vec<MonitorRect> {
 }
 
 fn capture_window_state<R: Runtime>(window: &WebviewWindow<R>, manager: &WindowStateManager) -> bool {
-    if window.is_minimized().unwrap_or(false) {
+    if !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
         return false;
     }
 
@@ -458,11 +456,6 @@ pub fn restore_and_track<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<
     if let Some(saved) = load_saved_state(app) {
         let monitors = collect_monitors(window);
         if let Some(resolved) = resolve_window_rect(saved, &monitors) {
-            #[cfg(target_os = "windows")]
-            {
-                let _ = win32::apply_window_placement(window, resolved, None);
-            }
-
             #[cfg(not(target_os = "windows"))]
             {
                 let pos = PhysicalPosition::new(resolved.x, resolved.y);
@@ -526,7 +519,16 @@ pub fn reveal_main_window<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), S
             } else {
                 win32::CMD_NORMAL
             };
-            if win32::apply_window_placement(window, rect, Some(show_cmd)).is_ok() {
+            if win32::apply_window_placement(window, rect, show_cmd).is_ok() {
+                // Always notify Tauri/Tao so its internal WindowFlags stay in sync
+                // with Win32; otherwise a later toggleMaximize calls apply_diff and
+                // strips WS_VISIBLE because tao still thinks the window is hidden.
+                let _ = window.show();
+                if should_maximize {
+                    let _ = window.maximize();
+                } else {
+                    let _ = window.unmaximize();
+                }
                 let _ = window.set_focus();
                 manager.revealed.store(true, Ordering::SeqCst);
                 return Ok(());
