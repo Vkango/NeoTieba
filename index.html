@@ -319,11 +319,13 @@
       transition: background 0.1s;
     }
 
-    #decorum-titlebar .decorum-tb-btn:hover {
+    #decorum-titlebar .decorum-tb-btn:hover,
+    #decorum-titlebar .decorum-tb-btn.is-hover {
       background-color: rgba(var(--text-color), 0.1);
     }
 
-    #decorum-titlebar .decorum-tb-btn:active {
+    #decorum-titlebar .decorum-tb-btn:active,
+    #decorum-titlebar .decorum-tb-btn.is-active {
       background-color: rgba(var(--text-color), 0.05);
     }
 
@@ -421,7 +423,6 @@
       });
 
       addButton('maximize', '\uE922', (btn) => {
-        let timer;
         const syncIcon = () => {
           win.isMaximized().then((maximized) => {
             btn.textContent = maximized ? '\uE923' : '\uE922';
@@ -430,16 +431,51 @@
         syncIcon();
         win.onResized(syncIcon);
         btn.addEventListener('click', () => {
-          window.clearTimeout(timer);
           win.toggleMaximize();
         });
-        btn.addEventListener('mouseleave', () => window.clearTimeout(timer));
-        btn.addEventListener('mouseenter', () => {
-          if (typeof invoke !== 'function') return;
-          timer = window.setTimeout(() => {
-            win.setFocus().then(() => invoke('plugin:decorum|show_snap_overlay')).catch(() => undefined);
-          }, 620);
-        });
+
+        // Native Windows 11 Snap Layouts prototype: position an invisible layered
+        // child HWND returning HTMAXBUTTON directly over this button, avoiding
+        // decorum's enigo Win+Z / Alt simulation that steals focus.
+        if (typeof invoke === 'function') {
+          let syncRaf = 0;
+          const syncOverlay = () => {
+            if (syncRaf) return;
+            syncRaf = requestAnimationFrame(() => {
+              syncRaf = 0;
+              const rect = btn.getBoundingClientRect();
+              const visible = !document.documentElement.classList.contains('is-starting')
+                && rect.width > 0
+                && rect.height > 0;
+              invoke('sync_maximize_overlay', {
+                x: rect.left,
+                y: rect.top,
+                width: rect.width,
+                height: rect.height,
+                visible,
+              }).catch(() => undefined);
+            });
+          };
+
+          if (tauri.event?.listen) {
+            tauri.event.listen('snap-overlay-state', (event) => {
+              const state = event?.payload;
+              btn.classList.toggle('is-hover', state === 'hover');
+              btn.classList.toggle('is-active', state === 'active');
+            }).catch(() => undefined);
+          }
+
+          syncOverlay();
+          window.addEventListener('resize', syncOverlay);
+          win.onResized(syncOverlay);
+          if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(syncOverlay).observe(btn);
+          }
+          new MutationObserver(syncOverlay).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class'],
+          });
+        }
       });
 
       addButton('close', '\uE8BB', (btn) => {

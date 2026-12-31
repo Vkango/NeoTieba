@@ -4,7 +4,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow, WindowEvent};
+#[cfg(not(target_os = "windows"))]
+use tauri::{PhysicalPosition, PhysicalSize};
 
 const STATE_FILE_NAME: &str = "window-state.json";
 const MIN_LOGICAL_WIDTH: f64 = 640.0;
@@ -59,6 +61,16 @@ impl WindowStateManager {
         *self.state.lock().unwrap() = Some(next);
     }
 
+    fn update_state(&self, next: WindowState) -> bool {
+        let mut guard = self.state.lock().unwrap();
+        if *guard != Some(next) {
+            *guard = Some(next);
+            return true;
+        }
+        false
+    }
+
+    #[cfg(not(target_os = "windows"))]
     fn update_maximized(&self, maximized: bool) -> bool {
         let mut guard = self.state.lock().unwrap();
         if let Some(state) = guard.as_mut() {
@@ -70,21 +82,136 @@ impl WindowStateManager {
         false
     }
 
+    #[cfg(not(target_os = "windows"))]
     fn update_normal_geometry(&self, x: i32, y: i32, width: u32, height: u32) -> bool {
-        let next = WindowState {
+        self.update_state(WindowState {
             x,
             y,
             width,
             height,
             maximized: false,
-        };
-        let mut guard = self.state.lock().unwrap();
-        if *guard != Some(next) {
-            *guard = Some(next);
-            return true;
-        }
-        false
+        })
     }
+}
+
+#[cfg(target_os = "windows")]
+mod win32 {
+    use super::{ResolvedRect, WindowState};
+    use tauri::{Runtime, WebviewWindow};
+    use windows_sys::Win32::Foundation::{HWND, RECT};
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromRect, MonitorFromWindow, MONITORINFO,
+        MONITOR_DEFAULTTONEAREST,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowPlacement, SetWindowPlacement, SW_HIDE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED,
+        SW_SHOWNORMAL, WINDOWPLACEMENT,
+    };
+
+    fn hwnd_of<R: Runtime>(window: &WebviewWindow<R>) -> Option<HWND> {
+        window.hwnd().ok().map(|raw| raw.0 as HWND)
+    }
+
+    fn work_area_offset(monitor: windows_sys::Win32::Graphics::Gdi::HMONITOR) -> (i32, i32) {
+        if monitor.is_null() {
+            return (0, 0);
+        }
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..unsafe { std::mem::zeroed() }
+        };
+        let ok = unsafe { GetMonitorInfoW(monitor, &mut info) };
+        if ok == 0 {
+            return (0, 0);
+        }
+        (
+            info.rcWork.left - info.rcMonitor.left,
+            info.rcWork.top - info.rcMonitor.top,
+        )
+    }
+
+    /// Reads the OS-managed WINDOWPLACEMENT so `rcNormalPosition` always holds
+    /// the true pre-maximize bounds in virtual-screen coordinates, even during
+    /// maximize/restore transitions or Snap Layouts.
+    pub fn read_window_state<R: Runtime>(window: &WebviewWindow<R>) -> Option<WindowState> {
+        let hwnd = hwnd_of(window)?;
+        let mut wp = WINDOWPLACEMENT {
+            length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+            ..unsafe { std::mem::zeroed() }
+        };
+        if unsafe { GetWindowPlacement(hwnd, &mut wp) } == 0 {
+            return None;
+        }
+        if wp.showCmd == SW_SHOWMINIMIZED as u32 {
+            return None;
+        }
+
+        let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+        let (offset_x, offset_y) = work_area_offset(monitor);
+
+        let x = wp.rcNormalPosition.left + offset_x;
+        let y = wp.rcNormalPosition.top + offset_y;
+        let width = (wp.rcNormalPosition.right - wp.rcNormalPosition.left).max(0) as u32;
+        let height = (wp.rcNormalPosition.bottom - wp.rcNormalPosition.top).max(0) as u32;
+
+        if width < 200 || height < 200 || x <= -30_000 || y <= -30_000 {
+            return None;
+        }
+
+        Some(WindowState {
+            x,
+            y,
+            width,
+            height,
+            maximized: wp.showCmd == SW_SHOWMAXIMIZED as u32,
+        })
+    }
+
+    /// Applies `rcNormalPosition` (and optionally shows/maximizes) in a single
+    /// `SetWindowPlacement` call so restoring from a maximized startup returns
+    /// to the saved pre-maximize rectangle instead of the maximized size.
+    pub fn apply_window_placement<R: Runtime>(
+        window: &WebviewWindow<R>,
+        rect: ResolvedRect,
+        show_cmd: Option<i32>,
+    ) -> Result<(), String> {
+        let hwnd = hwnd_of(window).ok_or_else(|| "missing window handle".to_string())?;
+        let mut wp = WINDOWPLACEMENT {
+            length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+            ..unsafe { std::mem::zeroed() }
+        };
+        if unsafe { GetWindowPlacement(hwnd, &mut wp) } == 0 {
+            return Err("GetWindowPlacement failed".to_string());
+        }
+
+        let screen_rect = RECT {
+            left: rect.x,
+            top: rect.y,
+            right: rect.x.saturating_add(rect.width as i32),
+            bottom: rect.y.saturating_add(rect.height as i32),
+        };
+        let monitor = unsafe { MonitorFromRect(&screen_rect, MONITOR_DEFAULTTONEAREST) };
+        let (offset_x, offset_y) = work_area_offset(monitor);
+
+        wp.rcNormalPosition = RECT {
+            left: rect.x - offset_x,
+            top: rect.y - offset_y,
+            right: rect.x - offset_x + rect.width as i32,
+            bottom: rect.y - offset_y + rect.height as i32,
+        };
+        wp.showCmd = match show_cmd {
+            Some(cmd) => cmd as u32,
+            None => SW_HIDE as u32,
+        };
+
+        if unsafe { SetWindowPlacement(hwnd, &wp) } == 0 {
+            return Err("SetWindowPlacement failed".to_string());
+        }
+        Ok(())
+    }
+
+    pub const CMD_NORMAL: i32 = SW_SHOWNORMAL;
+    pub const CMD_MAXIMIZED: i32 = SW_SHOWMAXIMIZED;
 }
 
 fn state_file_path<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
@@ -252,39 +379,50 @@ fn capture_window_state<R: Runtime>(window: &WebviewWindow<R>, manager: &WindowS
         return false;
     }
 
-    if window.is_maximized().unwrap_or(false) {
-        // Preserve the normal (unmaximized) position and size so restoring
-        // from maximized returns to the user's actual window bounds.
-        if manager.current_state().is_some() {
-            return manager.update_maximized(true);
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(next) = win32::read_window_state(window) {
+            return manager.update_state(next);
         }
-        // Fallback if the window was never captured in normal state yet.
-        if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
-            if size.width > 0 && size.height > 0 {
-                manager.set_state(WindowState {
-                    x: pos.x,
-                    y: pos.y,
-                    width: size.width,
-                    height: size.height,
-                    maximized: true,
-                });
-                return true;
+        return false;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        if window.is_maximized().unwrap_or(false) {
+            // Preserve the normal (unmaximized) position and size so restoring
+            // from maximized returns to the user's actual window bounds.
+            if manager.current_state().is_some() {
+                return manager.update_maximized(true);
             }
+            // Fallback if the window was never captured in normal state yet.
+            if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
+                if size.width > 0 && size.height > 0 {
+                    manager.set_state(WindowState {
+                        x: pos.x,
+                        y: pos.y,
+                        width: size.width,
+                        height: size.height,
+                        maximized: true,
+                    });
+                    return true;
+                }
+            }
+            return false;
         }
-        return false;
+
+        let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) else {
+            return false;
+        };
+
+        // Guard against Windows minimized sentinel coordinates (-32000, -32000) or
+        // degenerate sizes emitted during window transitions.
+        if size.width < 200 || size.height < 200 || pos.x <= -30_000 || pos.y <= -30_000 {
+            return false;
+        }
+
+        manager.update_normal_geometry(pos.x, pos.y, size.width, size.height)
     }
-
-    let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) else {
-        return false;
-    };
-
-    // Guard against Windows minimized sentinel coordinates (-32000, -32000) or
-    // degenerate sizes emitted during window transitions.
-    if size.width < 200 || size.height < 200 || pos.x <= -30_000 || pos.y <= -30_000 {
-        return false;
-    }
-
-    manager.update_normal_geometry(pos.x, pos.y, size.width, size.height)
 }
 
 fn schedule_debounced_save<R: Runtime>(app: &AppHandle<R>, manager: &WindowStateManager) {
@@ -320,13 +458,21 @@ pub fn restore_and_track<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<
     if let Some(saved) = load_saved_state(app) {
         let monitors = collect_monitors(window);
         if let Some(resolved) = resolve_window_rect(saved, &monitors) {
-            let pos = PhysicalPosition::new(resolved.x, resolved.y);
-            let size = PhysicalSize::new(resolved.width, resolved.height);
-            // Position -> size -> position avoids mixed-DPI scaling drift when
-            // moving onto a secondary monitor with a different scale factor.
-            let _ = window.set_position(pos);
-            let _ = window.set_size(size);
-            let _ = window.set_position(pos);
+            #[cfg(target_os = "windows")]
+            {
+                let _ = win32::apply_window_placement(window, resolved, None);
+            }
+
+            #[cfg(not(target_os = "windows"))]
+            {
+                let pos = PhysicalPosition::new(resolved.x, resolved.y);
+                let size = PhysicalSize::new(resolved.width, resolved.height);
+                // Position -> size -> position avoids mixed-DPI scaling drift when
+                // moving onto a secondary monitor with a different scale factor.
+                let _ = window.set_position(pos);
+                let _ = window.set_size(size);
+                let _ = window.set_position(pos);
+            }
 
             manager.set_state(WindowState {
                 x: resolved.x,
@@ -365,6 +511,28 @@ pub fn restore_and_track<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<
 pub fn reveal_main_window<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), String> {
     let manager = window.state::<WindowStateManager>();
     let should_maximize = manager.pending_maximize.swap(false, Ordering::SeqCst);
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(saved) = manager.current_state() {
+            let rect = ResolvedRect {
+                x: saved.x,
+                y: saved.y,
+                width: saved.width,
+                height: saved.height,
+            };
+            let show_cmd = if should_maximize {
+                win32::CMD_MAXIMIZED
+            } else {
+                win32::CMD_NORMAL
+            };
+            if win32::apply_window_placement(window, rect, Some(show_cmd)).is_ok() {
+                let _ = window.set_focus();
+                manager.revealed.store(true, Ordering::SeqCst);
+                return Ok(());
+            }
+        }
+    }
 
     if should_maximize {
         window.maximize().map_err(|error| error.to_string())?;

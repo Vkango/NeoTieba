@@ -8,6 +8,7 @@ mod request;
 mod thread_archive;
 mod thread_save;
 mod window_state;
+mod windows_snap_overlay;
 use protobuf_api::protobuf_call;
 
 use cookie_manager::{
@@ -575,7 +576,8 @@ fn main() {
             thread_save_status,
             server_start,
             server_stop,
-            server_status
+            server_status,
+            windows_snap_overlay::sync_maximize_overlay
         ])
         .setup(|app| {
             let window = app.get_webview_window("main").unwrap();
