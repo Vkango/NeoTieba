@@ -503,6 +503,9 @@ pub fn restore_and_track<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<
 /// maximize state without flashing a normal window beforehand.
 pub fn reveal_main_window<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), String> {
     let manager = window.state::<WindowStateManager>();
+    if manager.revealed.load(Ordering::SeqCst) {
+        return Ok(());
+    }
     let should_maximize = manager.pending_maximize.swap(false, Ordering::SeqCst);
 
     #[cfg(target_os = "windows")]
