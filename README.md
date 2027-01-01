@@ -171,8 +171,8 @@ cargo run --manifest-path src-tauri/Cargo.toml -p neotieba-server
 |               [Pinia](https://pinia.vuejs.org)               |         [TypeScript](https://www.typescriptlang.org)         |                  [Tokio](https://tokio.rs)                      |
 | [pinia-plugin-persistedstate](https://github.com/cwahls/pinia-plugin-persistedstate) |             [esbuild](https://esbuild.github.io)             |      [Reqwest](https://github.com/seanmonstar/reqwest)          |
 |        [CryptoJS](https://github.com/brix/crypto-js)         |      [vue-tsc](https://github.com/vuejs/language-tools)      |                  [Serde](https://serde.rs)                      |
-|       [DOMPurify](https://github.com/cure53/DOMPurify)       | [unplugin-auto-import](https://github.com/antfu/unplugin-auto-import) |          [Prost](https://github.com/tokio-rs/prost)             |
-|   [html-to-image](https://github.com/bubkoo/html-to-image)   | [unplugin-vue-components](https://github.com/antfu/unplugin-vue-components) |      [thiserror](https://github.com/dtolnay/thiserror)          |
+|       [DOMPurify](https://github.com/cure53/DOMPurify)       | [unplugin-auto-import](https://github.com/unplugin/unplugin-auto-import) |          [Prost](https://github.com/tokio-rs/prost)             |
+|   [html-to-image](https://github.com/bubkoo/html-to-image)   | [unplugin-vue-components](https://github.com/unplugin/unplugin-vue-components) |      [thiserror](https://github.com/dtolnay/thiserror)          |
 |                [Tauri API](https://tauri.app)                |      [memmap2](https://docs.rs/memmap2/latest/memmap2/)      | [window-vibrancy](https://github.com/tauri-apps/window-vibrancy)|
 |                [Axum](https://github.com/tokio-rs/axum)      |      [tower-http](https://github.com/tower-rs/tower-http)    | [toml](https://github.com/toml-rs/toml)                         |
 
