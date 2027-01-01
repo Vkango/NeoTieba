@@ -1,6 +1,6 @@
 <template>
   <div class="subpost-1">
-    <div class="avatar">
+    <div class="avatar" :class="{ 'chain-trigger': settings.highlightReplyChain }" @click="emit('toggleChain')">
       <RemoteImage kind="avatars" class="avatar"
         :src="'https://gss0.bdstatic.com/6LZ1dD3d1sgCo2Kml5_Y_D3/sys/portrait/item/' + avatar" />
     </div>
@@ -28,7 +28,7 @@ import type { ContentElement } from '@/types/common';
 const offlineMedia = useOfflineMedia();
 const archiveFallback = useArchiveFallback();
 const content = computed(() => processContentElements(props.thread_content as ContentElement[], false, blocked.value, offlineMedia, props.targetAvatar));
-const emit = defineEmits(['openUser', 'selectImage'])
+const emit = defineEmits(['openUser', 'selectImage', 'toggleChain'])
 const handleClick = (event: any) => {
   if (event.target.classList.contains('thread-reply-img')) {
     emit('selectImage', event.target.getAttribute('data-full-src') || event.target.src);
@@ -93,6 +93,10 @@ onMounted(() => { nextTick(() => hydrateVoiceAudios(contentElement.value)); });
 .subpost-1>.avatar {
   float: left;
   margin-right: 10px;
+}
+
+.subpost-1>.avatar.chain-trigger {
+  cursor: pointer;
 }
 
 .subpost-preview {

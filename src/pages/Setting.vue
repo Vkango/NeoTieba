@@ -281,7 +281,7 @@ const interactionSettings: ComputedRef<SettingItem[]> = computed(() => [
   { id: 'show_collection_rail', icon: 'collections_bookmark', title: '在导航中展示集锦预览', type: 'toggle', desc: '关闭后隐藏左侧集锦预览', value: settingsStore.showCollectionRail },
   { id: 'hover_image_preview', icon: 'zoom_in', title: '悬停快速预览图片', type: 'toggle', desc: '鼠标在帖子图片上短暂停留时，在空间更充足的一侧浮动展示大图', value: settingsStore.hoverImagePreview },
   { id: 'reply_context_preview', icon: 'preview', title: '帖子上下文预览', type: 'toggle', desc: '在用户回复页和“我的”消息页右侧快速预览原帖', value: settingsStore.replyContextPreview },
-  { id: 'highlight_reply_chain', icon: 'forum', title: '点击高亮楼中楼叙事线', type: 'toggle', desc: '点击楼中楼回复的空白处，高亮它的相关回复，再次点击同一条退出', value: settingsStore.highlightReplyChain },
+  { id: 'highlight_reply_chain', icon: 'forum', title: '点击高亮楼中楼叙事线', type: 'toggle', desc: '点击楼中楼回复的头像，高亮它的相关回复，再次点击同一条退出', value: settingsStore.highlightReplyChain },
 ]);
 
 const themeSettings: ComputedRef<SettingItem[]> = computed(() => [{

@@ -2,7 +2,7 @@
   <div ref="rootRef" class="subpost" :class="{ 'preview-fade': reply_num > 5 && !expanded }" @mouseleave="scheduleClear">
     <SubPost v-for="(item, index) in baseList" :key="subpostKey(item)" :thread_content="item.content"
       :class="{ 'chain-dim': isDimmed(index) }" :data-subpost-index="index" @mouseenter="onRowEnter(index)"
-      @click="onRowClick(index, $event)" :target-avatar="targetAvatarUrl(index)"
+      @toggle-chain="onToggleChain(index)" :target-avatar="targetAvatarUrl(index)"
       @openUser="uid => emit('openUser', uid)" @select-image="onSubpostImage" :avatar="item.author.portrait"
       :uid="item.author.id" :user_name="item.author.name_show || item.author.name">
     </SubPost>
@@ -11,7 +11,7 @@
       <div class="subpost-expand-panel">
         <SubPost v-for="(item, index) in extraList" :key="subpostKey(item)" :thread_content="item.content"
           :class="{ 'chain-dim': isDimmed(index + BASE_COUNT) }" :data-subpost-index="index + BASE_COUNT"
-          @mouseenter="onRowEnter(index + BASE_COUNT)" @click="onRowClick(index + BASE_COUNT, $event)"
+          @mouseenter="onRowEnter(index + BASE_COUNT)" @toggle-chain="onToggleChain(index + BASE_COUNT)"
           :target-avatar="targetAvatarUrl(index + BASE_COUNT)"
           @openUser="uid => emit('openUser', uid)" @select-image="onSubpostImage" :avatar="item.author.portrait"
           :uid="item.author.id" :user_name="item.author.name_show || item.author.name">
@@ -126,7 +126,7 @@ const subpostKey = (item: SubPostItem): string => String(item.pid ?? item.post_i
 const chainMeta = computed(() => buildReplyChains(subpost_list.value));
 const chainSets = computed(() => chainMeta.value.chains);
 const hoveredIndex = ref<number | null>(null);
-// 压暗只由点击钉住驱动（悬停只负责叙事线浮窗）：点条目空白处高亮其相关链（含子孙回复），
+// 压暗只由点击钉住驱动（悬停只负责叙事线浮窗）：点头像高亮其相关链（含子孙回复），
 // 其余压暗；再点同一条退出，点别的条目则切换。
 const pinnedIndex = ref<number | null>(null);
 const activeChain = computed(() => {
@@ -135,10 +135,9 @@ const activeChain = computed(() => {
 });
 const isDimmed = (index: number): boolean => activeChain.value !== null && !activeChain.value.has(index);
 
-/** 只响应条目空白区域的点击：点图片/用户名/@/链接/语音/文字等内容时 target 是更具体的元素，不误触发 */
-const onRowClick = (index: number, event: MouseEvent): void => {
-  const target = event.target as HTMLElement | null;
-  if (!target?.classList.contains('subpost-1') && !target?.classList.contains('subpost-preview')) return;
+/** 点击头像切换该条叙事线的钉住高亮 */
+const onToggleChain = (index: number): void => {
+  if (!settings.highlightReplyChain) return;
   pinnedIndex.value = pinnedIndex.value === index ? null : index;
 };
 
