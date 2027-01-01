@@ -94,12 +94,6 @@ function getAuthorIcon(item: HistoryItem): string {
   return '';
 }
 
-function getTypeLabel(type: HistoryItem['type']): string {
-  if (type === 'bar') return '贴吧';
-  if (type === 'user') return '用户';
-  return '帖子';
-}
-
 function getItemFallbackIcon(type: HistoryItem['type']): string {
   if (type === 'bar') return 'forum';
   if (type === 'user') return 'person';
@@ -144,10 +138,6 @@ function formatEntryTime(timestamp: number, compact = false): string {
       minute: '2-digit',
     }).format(timestamp);
   }
-  return getTimeInterval(timestamp);
-}
-
-function formatLatestTime(timestamp: number): string {
   return getTimeInterval(timestamp);
 }
 
